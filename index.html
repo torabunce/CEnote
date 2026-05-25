@@ -4,888 +4,1144 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>分院CE連絡表</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-
-<!-- Firebase SDK -->
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#f4f3ef;
-  --surface:#ffffff;
-  --surface2:#f9f8f6;
-  --border:#e2e0db;
-  --border2:#ccc9c1;
-  --text:#1e1d1a;
-  --text2:#6b6860;
-  --text3:#a8a49e;
-  --accent:#1a56db;
-  --accent-bg:#eef2fc;
-  --accent-border:#b8ccf4;
-  --orange:#c2610a;
-  --orange-bg:#fef4e9;
-  --orange-border:#f5c99a;
-  --green:#0e6e5e;
-  --green-bg:#e8f5f2;
-  --purple:#7c4dbd;
-  --purple-bg:#f2ecfb;
-  --red:#c0392b;
-  --red-bg:#fdecea;
-  --font:'Noto Sans JP',sans-serif;
-  --mono:'DM Mono',monospace;
-  --radius:10px;
-  --radius-sm:6px;
-  --shadow:0 1px 4px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.05);
-  --shadow-lg:0 8px 32px rgba(0,0,0,.12);
-  --sidebar-w:280px;
-  --topbar-h:52px;
+  --bg:#f4f3ef;--sur:#fff;--sur2:#f9f8f6;--bdr:#e2e0db;--bdr2:#ccc9c1;
+  --txt:#1e1d1a;--txt2:#6b6860;--txt3:#a8a49e;
+  --ac:#1a56db;--ac-bg:#eef2fc;
+  --or:#c2610a;--or-bg:#fef4e9;
+  --gr:#0e6e5e;--gr-bg:#e8f5f2;
+  --pu:#7c4dbd;--pu-bg:#f2ecfb;
+  --rd:#c0392b;--rd-bg:#fdecea;
+  --gd:#b45309;--gd-bg:#fffbeb;--gd-bdr:#fcd34d;
+  --oc:#0369a1;--oc-bg:#e0f2fe;--oc-bdr:#7dd3fc;
+  --fn:'Noto Sans JP',sans-serif;--mo:'DM Mono',monospace;
+  --r:10px;--rs:6px;
+  --sh:0 1px 4px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.05);
+  --shl:0 8px 32px rgba(0,0,0,.14);
+  --sw:290px;--th:52px;
 }
-
 html{font-size:14px}
-body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+body{font-family:var(--fn);background:var(--bg);color:var(--txt);min-height:100vh;-webkit-font-smoothing:antialiased}
 
-/* ── TOPBAR ── */
-.topbar{
-  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);
-  background:var(--surface);border-bottom:1px solid var(--border);
-  display:flex;align-items:center;gap:14px;padding:0 18px;z-index:300;
-}
-.topbar-logo{font-size:15px;font-weight:900;letter-spacing:-.02em;display:flex;align-items:center;gap:7px}
-.logo-icon{font-size:20px}
-.topbar-sep{color:var(--border2);font-size:18px;font-weight:300}
-.topbar-sub{font-size:12px;color:var(--text2);font-weight:500}
-.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--text3);margin-left:auto;transition:background .3s;flex-shrink:0}
-.sync-dot.syncing{background:#f59e0b;animation:pulse 1s infinite}
-.sync-dot.synced{background:#22c55e}
-.sync-dot.error{background:var(--red)}
-.sync-label{font-size:11px;color:var(--text3);font-family:var(--mono)}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-.topbar-btns{display:flex;gap:8px;margin-left:8px}
-.hamburger{display:none;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;cursor:pointer;font-size:16px;color:var(--text)}
+/* TOPBAR */
+.tb{position:fixed;top:0;left:0;right:0;height:var(--th);background:var(--sur);border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:10px;padding:0 16px;z-index:300}
+.tb-logo{font-size:15px;font-weight:900}
+.tb-sep{color:var(--bdr2);font-size:18px}
+.tb-sub{font-size:12px;color:var(--txt2);font-weight:500}
+.uc{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;background:var(--gd-bg);border:1px solid var(--gd-bdr);color:var(--gd)}
+.sd{width:8px;height:8px;border-radius:50%;background:#22c55e;margin-left:auto;flex-shrink:0}
+.sl{font-size:11px;color:var(--txt3);font-family:var(--mo)}
+.tb-btns{display:flex;gap:6px}
+.hbg{display:none;background:none;border:1px solid var(--bdr);border-radius:var(--rs);padding:5px 9px;cursor:pointer;font-size:16px;color:var(--txt)}
 
-/* ── LAYOUT ── */
-.app-body{display:flex;margin-top:var(--topbar-h);height:calc(100vh - var(--topbar-h))}
+/* LAYOUT */
+.ab{display:flex;margin-top:var(--th);height:calc(100vh - var(--th))}
 
-/* ── SIDEBAR ── */
-.sidebar{
-  width:var(--sidebar-w);flex-shrink:0;
-  background:var(--surface);border-right:1px solid var(--border);
-  display:flex;flex-direction:column;overflow:hidden;
-  transition:transform .25s ease;
-}
-.sidebar.hidden-mobile{transform:translateX(-100%)}
+/* SIDEBAR */
+.sb{width:var(--sw);flex-shrink:0;background:var(--sur);border-right:1px solid var(--bdr);display:flex;flex-direction:column;overflow:hidden;transition:transform .25s}
+.sb.hm{transform:translateX(-100%)}
+.stabs{display:flex;border-bottom:1px solid var(--bdr);flex-shrink:0}
+.stab{flex:1;padding:8px 0;font-size:10px;font-weight:700;text-align:center;cursor:pointer;color:var(--txt2);border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.stab.on{color:var(--ac);border-bottom-color:var(--ac)}
 
-.sidebar-tabs{display:flex;border-bottom:1px solid var(--border)}
-.stab{flex:1;padding:10px 0;font-size:12px;font-weight:700;text-align:center;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;transition:all .15s}
-.stab.active{color:var(--accent);border-bottom-color:var(--accent)}
+/* CAL */
+.cw{padding:12px;flex-shrink:0}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mnav .ml{font-size:14px;font-weight:700}
+.mnav button{background:none;border:1px solid var(--bdr);border-radius:5px;width:26px;height:26px;cursor:pointer;font-size:13px;color:var(--txt)}
+.mnav button:hover{background:var(--bg)}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cdow{font-size:10px;font-weight:700;color:var(--txt3);text-align:center;padding:3px 0}
+.cdow.s{color:var(--ac)}.cdow.su{color:var(--rd)}
+.cd{border-radius:5px;min-height:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;transition:background .1s;position:relative;font-size:12px}
+.cd:hover{background:var(--ac-bg)}
+.cd.emp{cursor:default;pointer-events:none}
+.cd.tod .dn{background:var(--ac);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px}
+.cd.sel{background:var(--ac-bg);outline:2px solid var(--ac)}
+.cd.hp::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:var(--rd);transition:background .3s}
+.cd.hp.dp::after{background:var(--ac)}
+.cd.sun .dnp{color:var(--rd)}.cd.sat .dnp{color:var(--ac)}
+.dnp{font-size:12px}
 
-/* calendar tab */
-.cal-wrap{padding:14px;flex-shrink:0}
-.month-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.month-nav .mlabel{font-size:14px;font-weight:700}
-.month-nav button{background:none;border:1px solid var(--border);border-radius:5px;width:26px;height:26px;cursor:pointer;font-size:13px;color:var(--text);transition:background .12s}
-.month-nav button:hover{background:var(--bg)}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
-.cdow{font-size:10px;font-weight:700;color:var(--text3);text-align:center;padding:3px 0}
-.cdow.s{color:var(--accent)}.cdow.su{color:var(--red)}
-.cday{border-radius:5px;min-height:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:background .1s;position:relative;font-size:12px}
-.cday:hover{background:var(--accent-bg)}
-.cday.empty{cursor:default;pointer-events:none}
-.cday.today .dnum{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-weight:700}
-.cday.selected{background:var(--accent-bg);outline:2px solid var(--accent)}
-.cday.has-page::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--accent)}
-.cday.sun .dnum-plain{color:var(--red)}
-.cday.sat .dnum-plain{color:var(--accent)}
-.dnum-plain{font-size:12px}
+/* SCROLL PANE */
+.sp{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+.sp::-webkit-scrollbar{width:4px}
+.sp::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:4px}
+.pt{font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
 
-/* page list */
-.plist{flex:1;overflow-y:auto;padding:6px}
-.plist::-webkit-scrollbar{width:4px}
-.plist::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
-.pitem{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:var(--radius-sm);cursor:pointer;transition:background .1s;font-size:13px}
-.pitem:hover{background:var(--bg)}
-.pitem.active{background:var(--accent-bg);color:var(--accent)}
-.pitem .pdate{flex:1;font-weight:500}
-.pitem .pwd{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px}
-.wd-月{background:#fff8e1;color:#b45309}.wd-火{background:#e8f5e9;color:#166534}
-.wd-水{background:#e3f2fd;color:#1d4ed8}.wd-木{background:#f3e5f5;color:#6b21a8}
-.wd-金{background:#fce4ec;color:#9f1239}.wd-土{background:#e0f2fe;color:#0369a1}
-.wd-日{background:#ffebee;color:#b91c1c}
-.pdel{margin-left:auto;background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;padding:3px 6px;border-radius:4px;flex-shrink:0}
-.pdel:hover{color:var(--red);background:var(--red-bg)}
+/* ROW ITEMS */
+.rl{display:flex;flex-direction:column;gap:4px}
+.ri{display:flex;align-items:center;gap:5px;background:var(--sur2);border:1px solid var(--bdr);border-radius:var(--rs);padding:7px 10px;font-size:12px;font-weight:500}
+.ri .rn{flex:1;line-height:1.4}
+.rd2,.ru,.rdw{background:none;border:1px solid var(--bdr);border-radius:3px;cursor:pointer;font-size:11px;padding:2px 5px;color:var(--txt2);flex-shrink:0}
+.rd2:hover{color:var(--rd);background:var(--rd-bg)}
+.ru:hover,.rdw:hover{background:var(--bg)}
+.ar{display:flex;gap:5px;margin-top:4px}
+.ar input{flex:1;font-size:12px;border:1px solid var(--bdr);border-radius:var(--rs);padding:6px 9px;background:var(--sur);outline:none;font-family:var(--fn)}
+.ar input:focus{border-color:var(--ac)}
+.ar button{font-size:12px;font-weight:700;padding:6px 11px;border-radius:var(--rs);border:none;background:var(--ac);color:#fff;cursor:pointer;white-space:nowrap}
+.pn{font-size:11px;color:var(--txt3);line-height:1.6;padding:7px 9px;background:var(--sur2);border-radius:5px;border:1px solid var(--bdr)}
 
-/* staff tab */
-.staff-wrap{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.staff-wrap::-webkit-scrollbar{width:4px}
-.staff-wrap::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
-.staff-section-title{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
-.staff-list{display:flex;flex-direction:column;gap:4px}
-.staff-row{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:13px;font-weight:500}
-.staff-row .sname{flex:1}
-.staff-del{background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;padding:2px 5px;border-radius:3px}
-.staff-del:hover{color:var(--red);background:var(--red-bg)}
-.staff-add{display:flex;gap:6px;margin-top:4px}
-.staff-add input{flex:1;font-size:12px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;background:var(--surface);outline:none;font-family:var(--font)}
-.staff-add input:focus{border-color:var(--accent)}
-.staff-add button{font-size:12px;font-weight:700;padding:7px 12px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#fff;cursor:pointer}
-.phs-list{display:flex;flex-direction:column;gap:4px}
-.phs-row{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:13px;font-family:var(--mono)}
-.phs-row .pnum{flex:1}
-.phs-add{display:flex;gap:6px;margin-top:4px}
-.phs-add input{flex:1;font-size:12px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;background:var(--surface);outline:none;font-family:var(--mono)}
-.phs-add input:focus{border-color:var(--purple)}
-.phs-add button{font-size:12px;font-weight:700;padding:7px 12px;border-radius:var(--radius-sm);border:none;background:var(--purple);color:#fff;cursor:pointer}
+/* WD TABS */
+.wdt{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px}
+.wdtb{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;border:1.5px solid var(--bdr);color:var(--txt2);transition:all .15s}
+.wdtb.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 
-.sidebar-foot{padding:12px 14px;border-top:1px solid var(--border);flex-shrink:0}
-.sidebar-foot p{font-size:11px;color:var(--text3);margin-bottom:8px;line-height:1.5}
+/* LOCK */
+.lkr{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rs);margin-bottom:5px}
+.lkrl{font-size:12px;font-weight:500;display:flex;align-items:center;gap:7px}
+.lkt{position:relative;width:38px;height:20px;flex-shrink:0}
+.lkt input{opacity:0;width:0;height:0;position:absolute}
+.lks{position:absolute;inset:0;border-radius:20px;background:var(--bdr2);cursor:pointer;transition:background .2s}
+.lks::before{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;left:3px;top:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.lkt input:checked+.lks{background:var(--rd)}
+.lkt input:checked+.lks::before{transform:translateX(18px)}
+.lkb{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px}
+.lkb.lk{background:var(--rd-bg);color:var(--rd);border:1px solid #f5b8b8}
+.lkb.ul{background:var(--gr-bg);color:var(--gr);border:1px solid #a7d9d0}
+.sbf{padding:11px 13px;border-top:1px solid var(--bdr);flex-shrink:0}
+.sbf p{font-size:11px;color:var(--txt3);margin-bottom:7px;line-height:1.5}
 
-/* ── MAIN ── */
-.main{flex:1;overflow-y:auto;padding:32px 48px 80px}
+/* MAIN */
+.main{flex:1;overflow-y:auto;padding:28px 44px 80px}
 .main::-webkit-scrollbar{width:6px}
-.main::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+.main::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:4px}
+.es{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--txt3);text-align:center}
+.es-ic{font-size:48px}
+.es-t{font-size:15px;font-weight:700;color:var(--txt2)}
+.es-s{font-size:13px;line-height:1.7}
 
-.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:14px;color:var(--text3);text-align:center}
-.es-icon{font-size:52px}
-.es-title{font-size:16px;font-weight:700;color:var(--text2)}
-.es-sub{font-size:13px;line-height:1.7}
+/* PAGE */
+.pi{font-size:38px;margin-bottom:5px}
+.pt2{font-size:21px;font-weight:900;margin-bottom:14px;line-height:1.3;letter-spacing:-.02em}
+.pp{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);padding:13px 16px;margin-bottom:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;box-shadow:var(--sh)}
+.pr{display:flex;flex-direction:column;gap:4px}
+.pl{font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:.07em}
+.pv{font-size:13px;font-weight:700;padding:4px 10px;border-radius:5px;display:inline-flex;align-items:center;gap:4px;width:fit-content}
+.pv-d{background:var(--ac-bg);color:var(--ac)}
+.pv-w{background:var(--or-bg);color:var(--or)}
+.pv-p{background:var(--gr-bg);color:var(--gr)}
+.st{font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:.08em;margin:22px 0 9px;display:flex;align-items:center;gap:7px}
+.slb{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px}
+hr{border:none;border-top:1px solid var(--bdr);margin:20px 0}
+.co{background:var(--ac-bg);border-left:3px solid var(--ac);border-radius:0 5px 5px 0;padding:9px 13px;font-size:12px;line-height:1.7;color:var(--txt2);margin-bottom:16px}
+.ln{background:var(--rd-bg);border-left:3px solid var(--rd);border-radius:0 5px 5px 0;padding:8px 13px;font-size:12px;color:var(--rd);margin-bottom:9px;display:flex;align-items:center;gap:6px}
 
-/* ── PAGE ── */
-.page-icon{font-size:40px;margin-bottom:6px}
-.page-title{font-size:22px;font-weight:900;margin-bottom:16px;line-height:1.3;letter-spacing:-.02em}
-.page-props{
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:14px 18px;margin-bottom:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
-  box-shadow:var(--shadow);
+/* STAFF POOL (勤務者一覧) */
+.pool-wrap{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px;margin-bottom:4px;box-shadow:var(--sh)}
+.pool-title{font-size:11px;font-weight:700;color:var(--txt2);margin-bottom:10px;padding-bottom:7px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pool-title-left{display:flex;align-items:center;gap:7px}
+.pool-note{font-size:10px;color:var(--txt3);font-weight:400}
+.pool-chips{display:flex;flex-wrap:wrap;gap:6px;min-height:32px;align-items:flex-start}
+.pool-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;user-select:none;border:1.5px solid transparent}
+.pool-chip.ce-chip{background:var(--ac-bg);color:var(--ac);border-color:var(--ac-bdr,var(--ac))}
+.pool-chip.oc-chip{background:var(--oc-bg);color:var(--oc);border-color:var(--oc-bdr)}
+.pool-chip:hover{opacity:.75;transform:scale(.97)}
+.pool-chip .chip-shift{font-size:10px;font-weight:500;opacity:.7}
+.pool-empty{font-size:12px;color:var(--txt3);padding:4px}
+.pool-section-label{font-size:10px;font-weight:700;color:var(--txt3);width:100%;margin-bottom:2px}
+
+/* DUTY GRID */
+.dg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:4px}
+.dc{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);padding:13px;box-shadow:var(--sh);transition:box-shadow .15s,transform .1s;position:relative}
+.dc:hover{box-shadow:var(--shl);transform:translateY(-1px)}
+.dc.lc{opacity:.75;pointer-events:none}
+.dc.lc::after{content:'🔒';position:absolute;top:7px;right:9px;font-size:12px}
+.dl{font-size:11px;font-weight:700;color:var(--txt2);margin-bottom:8px;display:flex;align-items:center;gap:4px}
+.di{font-size:13px}
+.ds2{width:100%;font-size:13px;border:1.5px solid var(--bdr);border-radius:var(--rs);padding:6px 9px;background:var(--sur2);color:var(--txt);cursor:pointer;outline:none;transition:border-color .15s,background .15s;margin-bottom:7px;font-family:var(--fn)}
+.ds2:hover,.ds2:focus{border-color:var(--ac);background:var(--ac-bg)}
+.ds2.set{border-color:var(--ac);background:var(--ac-bg);color:var(--ac);font-weight:700}
+.pl2{font-size:10px;font-weight:700;color:var(--txt3);margin-bottom:3px}
+.ps{width:100%;font-size:12px;border:1.5px dashed var(--bdr2);border-radius:var(--rs);padding:5px 9px;background:transparent;color:var(--txt2);cursor:pointer;outline:none;transition:all .15s;font-family:var(--mo)}
+.ps:hover,.ps:focus{border-color:var(--pu);background:var(--pu-bg);color:var(--pu)}
+.ps.set{border-style:solid;border-color:var(--pu);background:var(--pu-bg);color:var(--pu);font-weight:700}
+
+/* OC DUTY */
+.oc-card{background:var(--oc-bg);border:1.5px solid var(--oc-bdr);border-radius:var(--r);padding:13px 16px;margin-top:10px;box-shadow:var(--sh)}
+.oc-card-title{font-size:11px;font-weight:700;color:var(--oc);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.oc-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.oc-row:last-child{margin-bottom:0}
+.oc-label{font-size:12px;font-weight:700;color:var(--txt2);min-width:80px;flex-shrink:0}
+.oc-sel{flex:1;font-size:13px;border:1.5px solid var(--oc-bdr);border-radius:var(--rs);padding:6px 9px;background:var(--sur);color:var(--txt);cursor:pointer;outline:none;font-family:var(--fn)}
+.oc-sel:focus{border-color:var(--oc)}
+.oc-sel.set{border-color:var(--oc);background:var(--oc-bg);color:var(--oc);font-weight:700}
+.oc-txt{flex:1;font-size:12px;border:1.5px solid var(--bdr);border-radius:var(--rs);padding:6px 9px;background:var(--sur);color:var(--txt);outline:none;font-family:var(--fn)}
+.oc-txt:focus{border-color:var(--oc)}
+
+/* OPERATIONS */
+.ops-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:4px}
+.ops-card{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;box-shadow:var(--sh)}
+.ops-title{font-size:12px;font-weight:900;color:var(--txt);margin-bottom:10px;display:flex;align-items:center;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--bdr)}
+.ops-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ops-row:last-child{margin-bottom:0}
+.ops-label{font-size:12px;font-weight:700;color:var(--txt2);min-width:60px;flex-shrink:0}
+.ops-sel{flex:1;font-size:12px;border:1.5px solid var(--bdr);border-radius:var(--rs);padding:5px 8px;background:var(--sur2);color:var(--txt);cursor:pointer;outline:none;font-family:var(--fn);transition:border-color .15s}
+.ops-sel:focus,.ops-sel:hover{border-color:var(--ac)}
+.ops-sel.set{border-color:var(--ac);background:var(--ac-bg);color:var(--ac);font-weight:700}
+.ops-txt{flex:1;font-size:12px;border:1.5px solid var(--bdr);border-radius:var(--rs);padding:5px 8px;background:var(--sur);color:var(--txt);outline:none;font-family:var(--fn);transition:border-color .15s}
+.ops-txt:focus{border-color:var(--ac)}
+.ops-num{width:56px;font-size:12px;border:1.5px solid var(--bdr);border-radius:var(--rs);padding:5px 8px;background:var(--sur);color:var(--txt);outline:none;font-family:var(--mo);text-align:center}
+.ops-num:focus{border-color:var(--ac)}
+.ops-unit{font-size:11px;color:var(--txt3);flex-shrink:0}
+.ops-combo{display:flex;gap:4px;flex:1}
+
+/* CHECKLIST */
+.clg{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);padding:13px 15px;margin-bottom:9px;box-shadow:var(--sh)}
+.clg.lg{border-color:#f5b8b8;background:#fffcfc}
+.clt{font-size:11px;font-weight:700;color:var(--txt2);margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:6px}
+.wb{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--or-bg);color:var(--or)}
+.cli{display:flex;align-items:flex-start;gap:9px;padding:5px 3px;border-radius:4px;transition:background .1s}
+.cli:not(.lki){cursor:pointer}
+.cli:not(.lki):hover{background:var(--sur2)}
+.cli input[type=checkbox]{width:15px;height:15px;accent-color:var(--ac);cursor:pointer;flex-shrink:0;margin-top:2px}
+.cli.lki input{cursor:not-allowed;opacity:.5}
+.cli label{font-size:13px;cursor:pointer;color:var(--txt);line-height:1.5;user-select:none}
+.cli.lki label{cursor:default;color:var(--txt2)}
+.cli.dn label{text-decoration:line-through;color:var(--txt3)}
+.cle{font-size:12px;color:var(--txt3);padding:4px}
+
+/* MEMO/PROGRESS */
+.mo{width:100%;min-height:90px;font-size:13px;color:var(--txt);background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);padding:13px 15px;resize:vertical;outline:none;font-family:var(--fn);line-height:1.8;box-shadow:var(--sh)}
+.mo:focus{border-color:var(--ac)}
+.mo::placeholder{color:var(--txt3)}
+.pgw{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--r);padding:13px 16px;margin-top:18px;display:flex;align-items:center;gap:14px;box-shadow:var(--sh)}
+.pgi{flex:1}
+.pgt{font-size:11px;color:var(--txt3);margin-bottom:4px;font-family:var(--mo)}
+.pgtr{height:5px;background:var(--bdr);border-radius:10px;overflow:hidden}
+.pgf{height:100%;background:var(--ac);border-radius:10px;transition:width .3s}
+.pgp{font-size:17px;font-weight:900;color:var(--ac);font-family:var(--mo);min-width:44px;text-align:right}
+.pgp.dn{color:var(--gr)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:7px 14px;border-radius:var(--rs);border:none;cursor:pointer;transition:all .15s;font-family:var(--fn)}
+.btn-p{background:var(--ac);color:#fff}.btn-p:hover{background:#1744b8}
+.btn-g{background:var(--sur);color:var(--txt);border:1px solid var(--bdr2)}.btn-g:hover{background:var(--bg)}
+.btn-d{background:var(--rd-bg);color:var(--rd);border:1px solid #f5b8b8}.btn-d:hover{background:#f5d0d0}
+.btn-sm{padding:5px 11px;font-size:11px}
+.btn-fw{width:100%;justify-content:center}
+
+/* MODAL */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:400;display:flex;align-items:center;justify-content:center;padding:16px}
+.ov.hd{display:none}
+.md{background:var(--sur);border-radius:13px;padding:26px;max-width:460px;width:100%;box-shadow:var(--shl);max-height:90vh;overflow-y:auto}
+.md h3{font-size:16px;font-weight:900;margin-bottom:5px}
+.md p{font-size:12px;color:var(--txt2);margin-bottom:16px;line-height:1.7}
+.mdb{display:flex;gap:7px;justify-content:flex-end;margin-top:18px}
+.fi{width:100%;font-size:13px;border:1.5px solid var(--bdr);border-radius:var(--rs);padding:8px 11px;margin-bottom:13px;outline:none;font-family:var(--fn);background:var(--sur2);color:var(--txt)}
+.fi:focus{border-color:var(--ac)}
+.cr{display:flex;align-items:center;gap:7px;margin-bottom:13px;font-size:13px}
+.cr input{accent-color:var(--ac)}
+
+/* SHIFT IMPORT MODAL */
+.sim-year-row{display:flex;gap:8px;margin-bottom:13px;align-items:center}
+.sim-year-row label{font-size:12px;font-weight:700;color:var(--txt2);flex-shrink:0}
+.sim-year-row input{flex:1;font-size:13px;border:1.5px solid var(--bdr);border-radius:var(--rs);padding:7px 10px;outline:none;font-family:var(--mo);background:var(--sur2)}
+.sim-year-row input:focus{border-color:var(--ac)}
+.shift-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:10px;font-size:11px}
+.sg-head{font-weight:700;color:var(--txt3);text-align:center;padding:3px 0}
+.sg-head.sun{color:var(--rd)}.sg-head.sat{color:var(--ac)}
+.sg-day{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 2px;border-radius:4px;background:var(--sur2);border:1px solid var(--bdr)}
+.sg-day.tod{background:var(--ac-bg);border-color:var(--ac)}
+.sg-dn{font-size:11px;font-weight:700}
+.sg-dn.sun{color:var(--rd)}.sg-dn.sat{color:var(--ac)}
+.sg-staff-row{font-size:9px;line-height:1.3;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sg-ce{color:var(--ac);font-weight:700}
+.sg-oc{color:var(--oc);font-weight:700}
+.import-staff-wrap{margin-bottom:12px}
+.import-staff-row{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--sur2);border:1px solid var(--bdr);border-radius:var(--rs);margin-bottom:4px;font-size:12px}
+.import-staff-name{flex:1;font-weight:700}
+.import-staff-shifts{font-size:11px;color:var(--txt2);font-family:var(--mo)}
+
+/* ASSIGN TABLE */
+.atw{padding:20px 28px 60px;overflow-y:auto;flex:1;background:var(--bg)}
+.atnav{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.atnav .atml{font-size:16px;font-weight:900}
+.ato{width:100%;overflow-x:auto;border-radius:var(--r);box-shadow:var(--sh);border:1px solid var(--bdr)}
+.at{border-collapse:collapse;min-width:100%;font-size:11px;background:var(--sur)}
+.at th{background:#f0efeb;font-weight:700;color:var(--txt2);padding:6px 8px;border:1px solid var(--bdr);white-space:nowrap;text-align:center}
+.at th.sh{background:#e8e6e1;min-width:72px;text-align:left}
+.at td{padding:5px 6px;border:1px solid var(--bdr);text-align:center;vertical-align:middle}
+.at td.sc{background:var(--sur2);font-weight:700;font-size:11px;text-align:left;border-right:2px solid var(--bdr2);white-space:nowrap}
+.at td.sc.hpc{border-left:4px solid var(--rd)}
+.at td.sc.dpc{border-left:4px solid var(--ac)}
+.atr{cursor:pointer}
+.atr:hover td{background:#f0f4ff!important}
+.atr:hover td.sc{background:#e4eafc!important}
+.dch{display:inline-block;font-size:10px;font-weight:700;padding:2px 5px;border-radius:3px;line-height:1.4;margin:1px}
+.dc-o{background:#dbeafe;color:#1d4ed8}
+.dc-os{background:#e0e7ff;color:#4338ca}
+.dc-c{background:#fce7f3;color:#be185d}
+.dc-cs{background:#fdf2f8;color:#9d174d}
+.dc-w{background:#d1fae5;color:#065f46}
+.dc-dv{background:#fef3c7;color:#92400e}
+.dc-n{color:var(--txt3);font-size:10px}
+.dhw{font-size:9px;font-weight:700;display:block}
+.dhw.su{color:var(--rd)}.dhw.sa{color:var(--ac)}
+.alg{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;font-size:11px;align-items:center}
+.ali{display:flex;align-items:center;gap:3px}
+.ndm{text-align:center;padding:36px;color:var(--txt3);font-size:13px}
+.ph{display:none}
+
+/* PRINT */
+@media print{
+  body{background:#fff!important;font-size:10px}
+  .tb,.sb,.atnav .btn,.ov{display:none!important}
+  .ab{display:block!important;margin-top:0!important;height:auto!important}
+  .main{display:none!important}
+  .atw{display:block!important;padding:0!important;overflow:visible!important}
+  .ato{overflow:visible!important;box-shadow:none!important;border:1px solid #ccc!important;border-radius:0!important}
+  .at{font-size:8px!important}
+  .at th,.at td{padding:2px 3px!important;border:1px solid #ccc!important}
+  .dch{font-size:7px!important;padding:1px 3px!important}
+  .ph{display:block!important;font-size:12px;font-weight:700;margin-bottom:4px}
+  @page{margin:10mm;size:A4 landscape}
 }
-.prop-row{display:flex;flex-direction:column;gap:5px}
-.prop-lbl{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em}
-.prop-val{font-size:13px;font-weight:700;padding:4px 10px;border-radius:5px;display:inline-flex;align-items:center;gap:5px;width:fit-content}
-.pv-date{background:var(--accent-bg);color:var(--accent)}
-.pv-wd{background:var(--orange-bg);color:var(--orange)}
-.pv-prog{background:var(--green-bg);color:var(--green)}
 
-.sec-title{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin:24px 0 10px;display:flex;align-items:center;gap:6px}
-hr{border:none;border-top:1px solid var(--border);margin:22px 0}
-
-.callout{background:var(--accent-bg);border-left:3px solid var(--accent);border-radius:0 6px 6px 0;padding:10px 14px;font-size:12px;line-height:1.7;color:var(--text2);margin-bottom:18px}
-
-/* ── DUTY GRID ── */
-.duty-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:4px}
-.duty-card{
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:14px;box-shadow:var(--shadow);transition:box-shadow .15s,transform .1s;
-}
-.duty-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}
-.duty-lbl{font-size:11px;font-weight:700;color:var(--text2);margin-bottom:9px;display:flex;align-items:center;gap:5px}
-.duty-icon{font-size:14px}
-.dsel{
-  width:100%;font-size:13px;border:1.5px solid var(--border);border-radius:var(--radius-sm);
-  padding:7px 10px;background:var(--surface2);color:var(--text);cursor:pointer;outline:none;
-  transition:border-color .15s,background .15s;margin-bottom:8px;font-family:var(--font);
-  appearance:auto;
-}
-.dsel:hover,.dsel:focus{border-color:var(--accent);background:var(--accent-bg)}
-.dsel.set{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:700}
-.phs-lbl-sm{font-size:10px;font-weight:700;color:var(--text3);margin-bottom:4px}
-.psel{
-  width:100%;font-size:12px;border:1.5px dashed var(--border2);border-radius:var(--radius-sm);
-  padding:6px 10px;background:transparent;color:var(--text2);cursor:pointer;outline:none;
-  transition:all .15s;font-family:var(--mono);
-}
-.psel:hover,.psel:focus{border-color:var(--purple);background:var(--purple-bg);color:var(--purple)}
-.psel.set{border-style:solid;border-color:var(--purple);background:var(--purple-bg);color:var(--purple);font-weight:700}
-
-/* ── CHECKLIST ── */
-.cl-group{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow)}
-.cl-gtitle{font-size:11px;font-weight:700;color:var(--text2);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px}
-.wd-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--orange-bg);color:var(--orange)}
-.cl-item{display:flex;align-items:flex-start;gap:10px;padding:6px 4px;border-radius:5px;cursor:pointer;transition:background .1s}
-.cl-item:hover{background:var(--surface2)}
-.cl-item input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;margin-top:2px}
-.cl-item label{font-size:13px;cursor:pointer;color:var(--text);line-height:1.5;user-select:none}
-.cl-item.done label{text-decoration:line-through;color:var(--text3)}
-.cl-empty{font-size:12px;color:var(--text3);padding:4px 4px}
-
-/* ── MEMO ── */
-.memo{
-  width:100%;min-height:100px;font-size:13px;color:var(--text);
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:14px 16px;resize:vertical;outline:none;font-family:var(--font);line-height:1.8;
-  box-shadow:var(--shadow);
-}
-.memo:focus{border-color:var(--accent)}
-.memo::placeholder{color:var(--text3)}
-
-/* ── PROGRESS ── */
-.prog-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-top:20px;display:flex;align-items:center;gap:16px;box-shadow:var(--shadow)}
-.prog-info{flex:1}
-.prog-text{font-size:11px;color:var(--text3);margin-bottom:5px;font-family:var(--mono)}
-.prog-track{height:6px;background:var(--border);border-radius:10px;overflow:hidden}
-.prog-fill{height:100%;background:var(--accent);border-radius:10px;transition:width .35s cubic-bezier(.4,0,.2,1)}
-.prog-pct{font-size:18px;font-weight:900;color:var(--accent);font-family:var(--mono);min-width:46px;text-align:right}
-.prog-pct.done{color:var(--green)}
-
-/* ── BUTTONS ── */
-.btn{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:8px 16px;border-radius:var(--radius-sm);border:none;cursor:pointer;transition:all .15s;font-family:var(--font);letter-spacing:.01em}
-.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#1744b8;transform:translateY(-1px)}
-.btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--border2)}.btn-ghost:hover{background:var(--bg)}
-.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid #f5b8b8}.btn-danger:hover{background:#f5d0d0}
-.btn-sm{padding:6px 12px;font-size:11px}
-.btn-full{width:100%;justify-content:center}
-
-/* ── MODAL ── */
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:400;display:flex;align-items:center;justify-content:center;padding:16px}
-.overlay.hidden{display:none}
-.modal{background:var(--surface);border-radius:14px;padding:28px;max-width:420px;width:100%;box-shadow:var(--shadow-lg)}
-.modal h3{font-size:17px;font-weight:900;margin-bottom:6px}
-.modal p{font-size:12px;color:var(--text2);margin-bottom:18px;line-height:1.7}
-.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
-.form-input{width:100%;font-size:13px;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;margin-bottom:14px;outline:none;font-family:var(--font);background:var(--surface2);color:var(--text)}
-.form-input:focus{border-color:var(--accent)}
-.check-row{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:13px}
-.check-row input{accent-color:var(--accent)}
-
-/* ── FIREBASE CONFIG NOTICE ── */
-.config-banner{
-  background:var(--orange-bg);border:1.5px solid var(--orange-border);border-radius:var(--radius);
-  padding:16px 20px;margin-bottom:20px;font-size:12px;line-height:1.8;color:var(--text)
-}
-.config-banner strong{color:var(--orange)}
-.config-banner code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:3px;font-family:var(--mono);font-size:11px}
-
-/* ── RESPONSIVE ── */
+/* RESPONSIVE */
 @media(max-width:768px){
-  :root{--sidebar-w:100vw}
-  .main{padding:20px 16px 80px}
-  .duty-grid{grid-template-columns:repeat(2,1fr)}
-  .page-props{grid-template-columns:repeat(2,1fr)}
-  .hamburger{display:flex}
-  .sidebar{position:fixed;top:var(--topbar-h);left:0;bottom:0;z-index:200;transform:translateX(0)}
-  .sidebar.hidden-mobile{transform:translateX(-100%)}
-  .topbar-sub{display:none}
+  :root{--sw:100vw}
+  .main{padding:18px 14px 70px}
+  .dg{grid-template-columns:repeat(2,1fr)}
+  .ops-grid{grid-template-columns:1fr}
+  .pp{grid-template-columns:repeat(2,1fr)}
+  .hbg{display:flex}
+  .sb{position:fixed;top:var(--th);left:0;bottom:0;z-index:200}
+  .sb.hm{transform:translateX(-100%)}
+  .tb-sub,.sl{display:none}
+  .atw{padding:14px 10px 60px}
 }
 @media(max-width:480px){
-  .duty-grid{grid-template-columns:1fr 1fr}
-  .page-props{grid-template-columns:1fr 1fr}
-  .page-title{font-size:18px}
+  .dg{grid-template-columns:1fr 1fr}
+  .pp{grid-template-columns:1fr 1fr}
+  .pt2{font-size:17px}
 }
 </style>
 </head>
 <body>
 
-<!-- TOPBAR -->
-<div class="topbar">
-  <button class="hamburger" id="hamburger" onclick="toggleSidebar()">☰</button>
-  <span class="topbar-logo"><span class="logo-icon">⚙️</span>分院CE連絡表</span>
-  <span class="topbar-sep">|</span>
-  <span class="topbar-sub">臨床工学部</span>
-  <div class="topbar-btns">
-    <button class="btn btn-ghost btn-sm" onclick="openNewModal()">＋ 1日追加</button>
-    <button class="btn btn-primary btn-sm" onclick="openGenModal()">📅 1ヶ月生成</button>
+<div class="tb">
+  <button class="hbg" id="hbg" onclick="togSB()">☰</button>
+  <span class="tb-logo">⚙️ 分院CE連絡表</span>
+  <span class="tb-sep">|</span>
+  <span class="tb-sub">臨床工学部</span>
+  <div class="tb-btns">
+    <button class="btn btn-g btn-sm" onclick="openNM()">＋ 1日追加</button>
+    <button class="btn btn-p btn-sm" onclick="openGM()">📅 1ヶ月生成</button>
   </div>
-  <div class="sync-dot" id="sync-dot" title="同期状態"></div>
-  <span class="sync-label" id="sync-label">接続中…</span>
+  <div class="sd"></div>
+  <span class="sl">ローカル保存</span>
+  <div class="uc">👑 デモ管理者</div>
 </div>
 
-<div class="app-body">
-  <!-- SIDEBAR -->
-  <div class="sidebar" id="sidebar">
-    <div class="sidebar-tabs">
-      <div class="stab active" id="tab-cal" onclick="switchTab('cal')">📅 カレンダー</div>
-      <div class="stab" id="tab-staff" onclick="switchTab('staff')">👥 スタッフ</div>
+<div class="ab">
+  <div class="sb" id="sb">
+    <div class="stabs">
+      <div class="stab on"  id="tab-cal"    onclick="swTab('cal')">📅 予定</div>
+      <div class="stab"     id="tab-assign" onclick="swTab('assign')">📊 担当表</div>
+      <div class="stab"     id="tab-staff"  onclick="swTab('staff')">👥 スタッフ</div>
+      <div class="stab"     id="tab-master" onclick="swTab('master')">📋 業務</div>
+      <div class="stab"     id="tab-lock"   onclick="swTab('lock')">🔒 ロック</div>
     </div>
 
-    <!-- CALENDAR TAB -->
-    <div id="pane-cal">
-      <div class="cal-wrap">
-        <div class="month-nav">
-          <button onclick="prevMonth()">‹</button>
-          <span class="mlabel" id="month-label"></span>
-          <button onclick="nextMonth()">›</button>
+    <!-- カレンダー -->
+    <div id="pane-cal" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+      <div class="cw">
+        <div class="mnav">
+          <button onclick="prevM()">‹</button>
+          <span class="ml" id="ml"></span>
+          <button onclick="nextM()">›</button>
         </div>
-        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cg" id="cg"></div>
       </div>
-      <div class="plist" id="page-list"></div>
-      <div class="sidebar-foot">
+      <div style="flex:1"></div>
+      <div class="sbf">
         <p>💡 月初に「1ヶ月生成」で一括作成できます</p>
-        <button class="btn btn-primary btn-full" onclick="openGenModal()">📅 1ヶ月分まとめて生成</button>
+        <button class="btn btn-p btn-fw" onclick="openGM()">📅 1ヶ月分まとめて生成</button>
       </div>
     </div>
 
-    <!-- STAFF TAB -->
-    <div id="pane-staff" style="display:none" class="staff-wrap">
-      <div>
-        <div class="staff-section-title">👤 スタッフ一覧</div>
-        <div class="staff-list" id="staff-list"></div>
-        <div class="staff-add">
-          <input type="text" id="new-staff-input" placeholder="氏名を入力…" maxlength="20">
-          <button onclick="addStaff()">追加</button>
+    <!-- スタッフ -->
+    <div id="pane-staff" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+      <div class="sp">
+        <div>
+          <div class="pt">👤 スタッフ一覧</div>
+          <div class="rl" id="sl2"></div>
+          <div class="ar" id="s-ar">
+            <input type="text" id="ns" placeholder="氏名を入力…" maxlength="20" onkeydown="if(event.key==='Enter')addS()">
+            <button onclick="addS()">追加</button>
+          </div>
         </div>
-      </div>
-      <div>
-        <div class="staff-section-title" style="margin-top:8px">📞 PHS番号</div>
-        <div class="phs-list" id="phs-list"></div>
-        <div class="phs-add">
-          <input type="text" id="new-phs-input" placeholder="例: 6031" maxlength="10">
-          <button onclick="addPhs()">追加</button>
+        <div>
+          <div class="pt">📞 PHS番号</div>
+          <div class="rl" id="pl2"></div>
+          <div class="ar" id="p-ar">
+            <input type="text" id="np" placeholder="例: 6031" maxlength="10" onkeydown="if(event.key==='Enter')addP()">
+            <button onclick="addP()" style="background:var(--pu)">追加</button>
+          </div>
         </div>
+        <div>
+          <div class="pt">📅 勤務表インポート</div>
+          <p style="font-size:11px;color:var(--txt3);margin-bottom:7px;line-height:1.5">月ごとの勤務データを手動入力して、各日の勤務者一覧に反映できます。</p>
+          <button class="btn btn-g btn-fw btn-sm" onclick="openShiftImport()">📋 勤務表を入力する</button>
+        </div>
+        <div class="pn">スタッフ変更は全連絡表のドロップダウンに即時反映されます。</div>
       </div>
-      <div style="margin-top:8px;padding-top:10px;border-top:1px solid var(--border)">
-        <p style="font-size:11px;color:var(--text3);line-height:1.6">ここで変更すると全連絡表のドロップダウンに即時反映されます。</p>
+    </div>
+
+    <!-- 業務マスタ -->
+    <div id="pane-master" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+      <div class="sp">
+        <div>
+          <div class="pt">📌 共通業務（毎日）</div>
+          <div class="rl" id="dml"></div>
+          <div class="ar" id="d-ar">
+            <input type="text" id="nd" placeholder="業務内容を入力…" onkeydown="if(event.key==='Enter')addDT()">
+            <button onclick="addDT()">追加</button>
+          </div>
+        </div>
+        <div>
+          <div class="pt">📅 曜日別業務</div>
+          <div class="wdt" id="wdt"></div>
+          <div class="rl" id="wml"></div>
+          <div class="ar" id="w-ar">
+            <input type="text" id="nw" placeholder="業務内容を入力…" onkeydown="if(event.key==='Enter')addWT()">
+            <button onclick="addWT()">追加</button>
+          </div>
+        </div>
+        <div>
+          <div class="pt">🔪 オペ 選択肢マスタ</div>
+          <div class="rl" id="ope-ml"></div>
+          <div class="ar">
+            <input type="text" id="n-ope" placeholder="選択肢を追加…" onkeydown="if(event.key==='Enter')addOM()">
+            <button onclick="addOM()">追加</button>
+          </div>
+        </div>
+        <div>
+          <div class="pt">🫀 カテ 選択肢マスタ</div>
+          <div class="rl" id="cath-ml"></div>
+          <div class="ar">
+            <input type="text" id="n-cath" placeholder="選択肢を追加…" onkeydown="if(event.key==='Enter')addCM()">
+            <button onclick="addCM()">追加</button>
+          </div>
+        </div>
+        <div>
+          <div class="pt">📞 OCオンコール 選択肢マスタ</div>
+          <div class="rl" id="oc-ml"></div>
+          <div class="ar">
+            <input type="text" id="n-oc" placeholder="選択肢を追加…" onkeydown="if(event.key==='Enter')addOCM()">
+            <button onclick="addOCM()">追加</button>
+          </div>
+        </div>
+        <div class="pn">変更はすぐに全連絡表に反映されます。</div>
+      </div>
+    </div>
+
+    <!-- ロック -->
+    <div id="pane-lock" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+      <div class="sp">
+        <div class="pn" style="background:var(--gd-bg);border-color:var(--gd-bdr);color:var(--gd)">🔒 管理者専用：ロックした項目は一般メンバーが編集できなくなります。</div>
+        <div id="lr"></div>
       </div>
     </div>
   </div>
 
-  <!-- MAIN -->
-  <div class="main" id="main-area">
-    <div class="empty-state">
-      <div class="es-icon">📋</div>
-      <div class="es-title">連絡表を選択または作成してください</div>
-      <p class="es-sub">左のカレンダーから日付を選ぶか<br>「1ヶ月生成」で一括作成できます</p>
+  <!-- 担当表 -->
+  <div id="pane-assign" style="display:none;flex:1;overflow-y:auto">
+    <div class="atw">
+      <div class="ph" id="ph"></div>
+      <div class="atnav">
+        <button class="btn btn-g btn-sm" onclick="asPrevM()">‹</button>
+        <span class="atml" id="atml"></span>
+        <button class="btn btn-g btn-sm" onclick="asNextM()">›</button>
+        <span style="font-size:11px;color:var(--txt3)">担当設定済みの日のみ表示</span>
+        <button class="btn btn-p btn-sm" style="margin-left:auto" onclick="openGM()">📅 1ヶ月生成</button>
+        <button class="btn btn-g btn-sm" onclick="printAt()">🖨️ 印刷</button>
+      </div>
+      <div class="alg">
+        <span style="font-weight:700;color:var(--txt2)">凡例：</span>
+        <div class="ali"><span class="dch dc-o">OPE</span></div>
+        <div class="ali"><span class="dch dc-os">OPEサブ</span></div>
+        <div class="ali"><span class="dch dc-c">カテ</span></div>
+        <div class="ali"><span class="dch dc-cs">カテサブ</span></div>
+        <div class="ali"><span class="dch dc-w">病棟外回り</span></div>
+        <div class="ali"><span class="dch dc-dv">機器管理</span></div>
+        <div class="ali" style="color:var(--txt3);font-size:11px">🔴左線=未完了　🔵左線=完了</div>
+      </div>
+      <div class="ato"><div id="atb"></div></div>
+    </div>
+  </div>
+
+  <!-- メイン -->
+  <div class="main" id="main">
+    <div class="es">
+      <div class="es-ic">📋</div>
+      <div class="es-t">連絡表を選択または作成してください</div>
+      <p class="es-s">左のカレンダーから日付を選ぶか<br>「1ヶ月生成」で一括作成できます</p>
     </div>
   </div>
 </div>
 
-<!-- GENERATE MODAL -->
-<div class="overlay hidden" id="gen-overlay">
-  <div class="modal">
+<!-- 1ヶ月生成モーダル -->
+<div class="ov hd" id="gm">
+  <div class="md">
     <h3>📅 1ヶ月分まとめて生成</h3>
-    <p>対象月を選択してください。その月の日数分の連絡表が一括作成されます。</p>
-    <input type="month" id="gen-month" class="form-input">
-    <div class="check-row">
-      <input type="checkbox" id="skip-sun" checked>
-      <label for="skip-sun">日曜日をスキップ</label>
-    </div>
-    <div class="modal-btns">
-      <button class="btn btn-ghost" onclick="closeGenModal()">キャンセル</button>
-      <button class="btn btn-primary" onclick="generateMonth()">生成する</button>
+    <p>対象月を選択してください。</p>
+    <input type="month" id="gm-m" class="fi">
+    <div class="cr"><input type="checkbox" id="ss" checked><label for="ss">日曜日をスキップ</label></div>
+    <div class="mdb">
+      <button class="btn btn-g" onclick="closeGM()">キャンセル</button>
+      <button class="btn btn-p" onclick="genM()">生成する</button>
     </div>
   </div>
 </div>
 
-<!-- SINGLE PAGE MODAL -->
-<div class="overlay hidden" id="new-overlay">
-  <div class="modal">
+<!-- 1日追加モーダル -->
+<div class="ov hd" id="nm">
+  <div class="md">
     <h3>＋ 1日分を追加</h3>
     <p>作成する日付を選択してください。</p>
-    <input type="date" id="new-date" class="form-input">
-    <div class="modal-btns">
-      <button class="btn btn-ghost" onclick="closeNewModal()">キャンセル</button>
-      <button class="btn btn-primary" onclick="addSinglePage()">作成する</button>
+    <input type="date" id="nm-d" class="fi">
+    <div class="mdb">
+      <button class="btn btn-g" onclick="closeNM()">キャンセル</button>
+      <button class="btn btn-p" onclick="addPage()">作成する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 勤務表インポートモーダル -->
+<div class="ov hd" id="sim">
+  <div class="md">
+    <h3>📋 勤務表を入力する</h3>
+    <p>対象年月を選択し、各スタッフの日別シフトを入力してください。CE勤務の方が当日の連絡表で「勤務者一覧」に表示されます。</p>
+    <div class="sim-year-row">
+      <label>年月</label>
+      <input type="month" id="sim-month" class="fi" style="margin-bottom:0">
+    </div>
+    <div style="margin-bottom:10px">
+      <div style="font-size:11px;color:var(--txt3);margin-bottom:6px">シフト記号：CE=CE勤務　OC=オンコール　休=休日　その他=A1,A2,A3,M,S,B,B1,B2,準など</div>
+      <div id="sim-staff-rows"></div>
+    </div>
+    <div class="mdb">
+      <button class="btn btn-g" onclick="closeSIM()">キャンセル</button>
+      <button class="btn btn-p" onclick="saveSIM()">保存する</button>
     </div>
   </div>
 </div>
 
 <script>
-// ============================================================
-// FIREBASE CONFIG
-// ※ GitHubにデプロイ後、下記をご自身のFirebase設定値に書き換えてください
-// ============================================================
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyA3-4YOQxnnlEXtMZXfoAtHUs_ZN3DtG6k",
-  authDomain:        "YOUR_PROJECT.firebaseapp.com",
-  databaseURL:       "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-  projectId:         "YOUR_PROJECT_ID",
-  storageBucket:     "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId:             "YOUR_APP_ID"
-};
-const IS_CONFIGURED = !FIREBASE_CONFIG.apiKey.includes("YOUR_");
-
-// ============================================================
-// MASTER DATA
-// ============================================================
-const DUTIES = [
-  {id:'ope',     icon:'🔪', label:'OPE担当'},
-  {id:'ope_sub', icon:'🩺', label:'OPEサブ'},
-  {id:'cath',    icon:'🫀', label:'カテ担当'},
-  {id:'cath_sub',icon:'💉', label:'カテサブ'},
-  {id:'ward',    icon:'🏥', label:'病棟外回り'},
-  {id:'device',  icon:'⚙️', label:'機器管理'},
+/* ===================== CONSTANTS ===================== */
+var DUTIES=[
+  {id:'ope',     icon:'🔪',label:'OPE担当',  cls:'dc-o'},
+  {id:'ope_sub', icon:'🩺',label:'OPEサブ',  cls:'dc-os'},
+  {id:'cath',    icon:'🫀',label:'カテ担当', cls:'dc-c'},
+  {id:'cath_sub',icon:'💉',label:'カテサブ', cls:'dc-cs'},
+  {id:'ward',    icon:'🏥',label:'病棟外回り',cls:'dc-w'},
+  {id:'device',  icon:'⚙️',label:'機器管理', cls:'dc-dv'},
 ];
-const DAILY_TASKS = [
-  'タブレット確認（8:00 / 16:45）',
-  'AED点検',
-  '呼吸器点検',
-  '手術記録入力 / 翌日セットアップ',
-  'OPEミーティング（15:30〜）',
-  '週間オペ予定確認',
-  '翌日業務記載・PC再起動',
+var DUTY_SHORT={ope:'OPE',ope_sub:'サブ',cath:'カテ',cath_sub:'カテS',ward:'病棟',device:'機器'};
+var LOCK_ITEMS=[
+  {id:'duty',        icon:'🎯',label:'担当割り当て'},
+  {id:'phs',         icon:'📞',label:'PHS番号の変更'},
+  {id:'ops',         icon:'🏥',label:'業務内容（オペ/カテ等）の入力'},
+  {id:'daily_master',icon:'📌',label:'共通業務マスタの編集'},
+  {id:'wd_master',   icon:'📅',label:'曜日別業務マスタの編集'},
+  {id:'staff_master',icon:'👤',label:'スタッフマスタの編集'},
+  {id:'checklist',   icon:'✅',label:'チェックリストのチェック操作'},
+  {id:'memo',        icon:'📝',label:'業務連絡・申し送り欄の編集'},
+  {id:'page_gen',    icon:'🗑', label:'連絡表の生成・削除'},
 ];
-const WEEKDAY_TASKS = {
-  '月':['月一BSM点検（第二 or 第四）— 内視鏡室・ケモ室'],
-  '火':['血内カンファ（第二・第四のみ）'],
-  '水':[],
-  '木':['本院CEミーティング議事録記載','月一除細動器点検（第二 or 第四）'],
-  '金':['麻酔器点検（1・2・3・4）','呼吸器カンファ（13:00、3-4）','呼吸器ラウンド（14:00、3-2）','ラウンド出席者送信（午前中）','翌週分 呼吸器サマリシート作成'],
-  '土':['インフォメーション確認'],
-  '日':[],
-};
-const WD_LABEL = ['日','月','火','水','木','金','土'];
-const WD_FULL  = ['日曜日','月曜日','火曜日','水曜日','木曜日','金曜日','土曜日'];
-const DEFAULT_STAFF = ['松野 敏宏','西岡 靖隆','小泉 健太郎','比毛 稔','鈴木 幹生','菊池 淳','岡田 奈美','三島 裕介','川田 伸哉','塩野 公子','鈴木 舞','松本 美紀','秋谷 明日菜','青山 広樹','小西 彩','廣田 海斗','伊藤 英紀','西室 郁哉','水盛 陽子','谷 久明'];
-const DEFAULT_PHS   = ['6030','6170','6160','6157'];
+var WDL=['日','月','火','水','木','金','土'];
+var WDF=['日曜日','月曜日','火曜日','水曜日','木曜日','金曜日','土曜日'];
+var DEF_STAFF=['松野 敏宏','西岡 靖隆','小泉 健太郎','比毛 稔','鈴木 幹生','菊池 淳','岡田 奈美','三島 裕介','川田 伸哉','塩野 公子','鈴木 舞','松本 美紀','秋谷 明日菜','青山 広樹','小西 彩','廣田 海斗','伊藤 英紀','西室 郁哉','水盛 陽子','谷 久明'];
+var DEF_PHS=['6030','6170','6160','6157'];
+var DEF_DAILY=['タブレット確認（8:00 / 16:45）','AED点検','呼吸器点検','手術記録入力 / 翌日セットアップ','OPEミーティング（15:30〜）','週間オペ予定確認','翌日業務記載・PC再起動'];
+var DEF_WD={月:['月一BSM点検（第二 or 第四）— 内視鏡室・ケモ室'],火:['血内カンファ（第二・第四のみ）'],水:[],木:['本院CEミーティング議事録記載','月一除細動器点検（第二 or 第四）'],金:['麻酔器点検（1・2・3・4）','呼吸器カンファ（13:00、3-4）','呼吸器ラウンド（14:00、3-2）','ラウンド出席者送信（午前中）','翌週分 呼吸器サマリシート作成'],土:['インフォメーション確認'],日:[]};
+var DEF_OPE_MASTER=['全麻（一般）','全麻（心臓）','局麻','脊麻','硬膜外'];
+var DEF_CATH_MASTER=['CAG','PCI','EVT','アブレーション','ペースメーカー','ICD','TAVI','その他'];
+var DEF_OC_MASTER=['OPEオンコール','カテオンコール','一般オンコール'];
 
-// ============================================================
-// STATE
-// ============================================================
-let db = null;
-let pages = {};       // { dateStr: pageData }
-let staffList = [];   // string[]
-let phsList   = [];   // string[]
-let currentDate = null;
-let calYear, calMonth;
-let sidebarOpen = true;
+/* ===================== STATE ===================== */
+var pages={},stf=[],phs=[],dly=[],wdt2={},lks={};
+var opeMaster=[],cathMaster=[],ocMaster=[];
+/* shiftData: { 'YYYY-MM': { '氏名': { shift:'CE', oc:true } } } */
+var shiftData={};
+var curDate=null,calY,calM,asY,asM,sbOpen=true,selWd='月';
+var isAdmin=true;
 
-// ============================================================
-// INIT
-// ============================================================
-(function init(){
-  const now = new Date();
-  calYear  = now.getFullYear();
-  calMonth = now.getMonth();
-  document.getElementById('gen-month').value = toMonthStr(now);
-  document.getElementById('new-date').value  = toDateStr(now);
-
-  if(IS_CONFIGURED){
-    firebase.initializeApp(FIREBASE_CONFIG);
-    db = firebase.database();
-    setSyncState('syncing');
-    listenFirebase();
-  } else {
-    // fallback: localStorage
-    setSyncState('error');
-    document.getElementById('sync-label').textContent = '※Firebase未設定';
-    loadLocal();
-    renderCalendar();
-    renderPageList();
-    renderStaffList();
-    renderPhsList();
-  }
-  renderCalendar();
-})();
-
-// ============================================================
-// FIREBASE LISTENERS
-// ============================================================
-function listenFirebase(){
-  db.ref('/').on('value', snap => {
-    const data = snap.val() || {};
-    pages     = data.pages     || {};
-    staffList = data.staffList || DEFAULT_STAFF;
-    phsList   = data.phsList   || DEFAULT_PHS;
-    setSyncState('synced');
-    renderCalendar();
-    renderPageList();
-    renderStaffList();
-    renderPhsList();
-    if(currentDate && pages[currentDate]){
-      renderPage(currentDate);
-    }
-  }, err => {
-    setSyncState('error');
-    document.getElementById('sync-label').textContent = '同期エラー';
-  });
+/* ===================== INIT ===================== */
+function init(){
+  var n=new Date();
+  calY=n.getFullYear();calM=n.getMonth();asY=calY;asM=calM;
+  document.getElementById('gm-m').value=toMS(n);
+  document.getElementById('nm-d').value=toDS(n);
+  document.getElementById('sim-month').value=toMS(n);
+  load();
+  renderCal();
+  renderSL();renderPL();renderDML();renderWML();
+  renderOM();renderCM();renderOCM();renderLR();
 }
 
-// ============================================================
-// LOCAL STORAGE FALLBACK
-// ============================================================
-function loadLocal(){
+function load(){
   try{
-    const d = JSON.parse(localStorage.getItem('ce_data')||'{}');
-    pages     = d.pages     || {};
-    staffList = d.staffList || DEFAULT_STAFF;
-    phsList   = d.phsList   || DEFAULT_PHS;
+    var d=JSON.parse(localStorage.getItem('ce')||'{}');
+    pages=d.pages||{};
+    stf=d.stf||DEF_STAFF.slice();
+    phs=d.phs||DEF_PHS.slice();
+    dly=d.dly||DEF_DAILY.slice();
+    wdt2=d.wdt2||JSON.parse(JSON.stringify(DEF_WD));
+    lks=d.lks||{};
+    opeMaster=d.opeMaster||DEF_OPE_MASTER.slice();
+    cathMaster=d.cathMaster||DEF_CATH_MASTER.slice();
+    ocMaster=d.ocMaster||DEF_OC_MASTER.slice();
+    shiftData=d.shiftData||{};
   }catch(e){
-    pages={};staffList=[...DEFAULT_STAFF];phsList=[...DEFAULT_PHS];
+    pages={};stf=DEF_STAFF.slice();phs=DEF_PHS.slice();
+    dly=DEF_DAILY.slice();wdt2=JSON.parse(JSON.stringify(DEF_WD));lks={};
+    opeMaster=DEF_OPE_MASTER.slice();cathMaster=DEF_CATH_MASTER.slice();
+    ocMaster=DEF_OC_MASTER.slice();shiftData={};
   }
 }
-function saveLocal(){
-  try{ localStorage.setItem('ce_data', JSON.stringify({pages,staffList,phsList})); }catch(e){}
+function save(){
+  try{localStorage.setItem('ce',JSON.stringify({pages:pages,stf:stf,phs:phs,dly:dly,wdt2:wdt2,lks:lks,opeMaster:opeMaster,cathMaster:cathMaster,ocMaster:ocMaster,shiftData:shiftData}));}catch(e){}
 }
-function saveAll(){
-  if(IS_CONFIGURED && db){
-    setSyncState('syncing');
-    db.ref('/').set({pages,staffList,phsList}).then(()=>setSyncState('synced')).catch(()=>setSyncState('error'));
-  } else {
-    saveLocal();
+
+/* ===================== LOCK ===================== */
+function lkd(id){return !!lks[id];}
+function can(id){return isAdmin||!lkd(id);}
+
+/* ===================== CALENDAR ===================== */
+function getPct(ds){
+  if(!pages[ds])return 0;
+  var d=pages[ds],w=new Date(ds).getDay(),ws=WDL[w];
+  var all=dly.concat(wdt2[ws]||[]);
+  if(!all.length)return 0;
+  var done=0;for(var i=0;i<all.length;i++){if(d.checks&&d.checks[i])done++;}
+  return Math.round(done/all.length*100);
+}
+function renderCal(){
+  document.getElementById('ml').textContent=calY+'年'+(calM+1)+'月';
+  var g=document.getElementById('cg');g.innerHTML='';
+  var dows=['日','月','火','水','木','金','土'];
+  for(var i=0;i<7;i++){var e=document.createElement('div');e.className='cdow'+(i===0?' su':i===6?' s':'');e.textContent=dows[i];g.appendChild(e);}
+  var first=new Date(calY,calM,1).getDay();
+  var days=new Date(calY,calM+1,0).getDate();
+  var today=toDS(new Date());
+  for(var i=0;i<first;i++){var e=document.createElement('div');e.className='cd emp';g.appendChild(e);}
+  for(var d=1;d<=days;d++){
+    var ds=calY+'-'+pad(calM+1)+'-'+pad(d);
+    var w=new Date(calY,calM,d).getDay();
+    var c='cd'+(w===0?' sun':w===6?' sat':'')+(ds===today?' tod':'')+(pages[ds]?' hp':'')+(pages[ds]&&getPct(ds)===100?' dp':'')+(curDate===ds?' sel':'');
+    var e=document.createElement('div');e.className=c;
+    e.innerHTML=ds===today?'<span class="dn">'+d+'</span>':'<span class="dnp">'+d+'</span>';
+    (function(ds){e.onclick=function(){if(pages[ds])openPage(ds);else{document.getElementById('nm-d').value=ds;openNM();}};})(ds);
+    g.appendChild(e);
   }
 }
-function savePages(){
-  if(IS_CONFIGURED && db){
-    setSyncState('syncing');
-    db.ref('/pages').set(pages).then(()=>setSyncState('synced')).catch(()=>setSyncState('error'));
-  } else { saveLocal(); }
-}
-function saveStaff(){
-  if(IS_CONFIGURED && db){
-    db.ref('/staffList').set(staffList);
-    db.ref('/phsList').set(phsList);
-  } else { saveLocal(); }
-}
+function prevM(){calM--;if(calM<0){calM=11;calY--;}renderCal();}
+function nextM(){calM++;if(calM>11){calM=0;calY++;}renderCal();}
 
-function setSyncState(state){
-  const dot   = document.getElementById('sync-dot');
-  const label = document.getElementById('sync-label');
-  dot.className = 'sync-dot ' + state;
-  label.textContent = state==='synced'?'同期済':state==='syncing'?'同期中…':'同期エラー';
+/* ===================== STAFF / PHS ===================== */
+function renderSL(){
+  var l=document.getElementById('sl2');l.innerHTML='';
+  var e=can('staff_master');
+  for(var i=0;i<stf.length;i++){
+    var el=document.createElement('div');el.className='ri';
+    var b=e?'<button class="ru" onclick="mvS('+i+',-1)">↑</button><button class="rdw" onclick="mvS('+i+',1)">↓</button><button class="rd2" onclick="rmS('+i+')">×</button>':'';
+    el.innerHTML='<span class="rn">👤 '+stf[i]+'</span>'+b;
+    l.appendChild(el);
+  }
+  document.getElementById('s-ar').style.display=e?'flex':'none';
 }
+function renderPL(){
+  var l=document.getElementById('pl2');l.innerHTML='';
+  var e=can('phs');
+  for(var i=0;i<phs.length;i++){
+    var el=document.createElement('div');el.className='ri';
+    var b=e?'<button class="rd2" onclick="rmP('+i+')">×</button>':'';
+    el.innerHTML='<span class="rn" style="font-family:var(--mo)">📞 '+phs[i]+'</span>'+b;
+    l.appendChild(el);
+  }
+  document.getElementById('p-ar').style.display=e?'flex':'none';
+}
+function addS(){if(!can('staff_master'))return;var v=document.getElementById('ns').value.trim();if(!v)return;stf.push(v);document.getElementById('ns').value='';renderSL();save();if(curDate)renderPage(curDate);}
+function rmS(i){if(!can('staff_master'))return;stf.splice(i,1);renderSL();save();if(curDate)renderPage(curDate);}
+function mvS(i,d){if(!can('staff_master'))return;var j=i+d;if(j<0||j>=stf.length)return;var t=stf[i];stf[i]=stf[j];stf[j]=t;renderSL();save();}
+function addP(){if(!can('phs'))return;var v=document.getElementById('np').value.trim();if(!v)return;phs.push(v);document.getElementById('np').value='';renderPL();save();if(curDate)renderPage(curDate);}
+function rmP(i){if(!can('phs'))return;phs.splice(i,1);renderPL();save();if(curDate)renderPage(curDate);}
 
-// ============================================================
-// CALENDAR
-// ============================================================
-function renderCalendar(){
-  document.getElementById('month-label').textContent = `${calYear}年${calMonth+1}月`;
-  const grid = document.getElementById('cal-grid');
-  grid.innerHTML = '';
-  ['日','月','火','水','木','金','土'].forEach((d,i)=>{
-    const el=document.createElement('div');
-    el.className='cdow'+(i===0?' su':i===6?' s':'');
-    el.textContent=d; grid.appendChild(el);
-  });
-  const first = new Date(calYear,calMonth,1).getDay();
-  const days  = new Date(calYear,calMonth+1,0).getDate();
-  const today = toDateStr(new Date());
-  for(let i=0;i<first;i++){const e=document.createElement('div');e.className='cday empty';grid.appendChild(e);}
-  for(let d=1;d<=days;d++){
-    const ds = `${calYear}-${pad(calMonth+1)}-${pad(d)}`;
-    const wd = new Date(calYear,calMonth,d).getDay();
-    const el = document.createElement('div');
-    el.className='cday'+(wd===0?' sun':wd===6?' sat':'')+(ds===today?' today':'')+(pages[ds]?' has-page':'')+(currentDate===ds?' selected':'');
-    el.innerHTML = ds===today
-      ? `<span class="dnum">${d}</span>`
-      : `<span class="dnum-plain">${d}</span>`;
-    el.onclick = ()=>{ if(pages[ds]) openPage(ds); else{document.getElementById('new-date').value=ds;openNewModal();} };
-    grid.appendChild(el);
+/* ===================== MASTER LISTS ===================== */
+function renderOM(){var l=document.getElementById('ope-ml');l.innerHTML='';for(var i=0;i<opeMaster.length;i++){var el=document.createElement('div');el.className='ri';el.innerHTML='<span class="rn" style="font-size:11px">🔪 '+opeMaster[i]+'</span><button class="rd2" onclick="rmOM('+i+')">×</button>';l.appendChild(el);}}
+function addOM(){var v=document.getElementById('n-ope').value.trim();if(!v)return;opeMaster.push(v);document.getElementById('n-ope').value='';renderOM();save();}
+function rmOM(i){opeMaster.splice(i,1);renderOM();save();}
+function renderCM(){var l=document.getElementById('cath-ml');l.innerHTML='';for(var i=0;i<cathMaster.length;i++){var el=document.createElement('div');el.className='ri';el.innerHTML='<span class="rn" style="font-size:11px">🫀 '+cathMaster[i]+'</span><button class="rd2" onclick="rmCM('+i+')">×</button>';l.appendChild(el);}}
+function addCM(){var v=document.getElementById('n-cath').value.trim();if(!v)return;cathMaster.push(v);document.getElementById('n-cath').value='';renderCM();save();}
+function rmCM(i){cathMaster.splice(i,1);renderCM();save();}
+function renderOCM(){var l=document.getElementById('oc-ml');l.innerHTML='';for(var i=0;i<ocMaster.length;i++){var el=document.createElement('div');el.className='ri';el.innerHTML='<span class="rn" style="font-size:11px">📞 '+ocMaster[i]+'</span><button class="rd2" onclick="rmOCM('+i+')">×</button>';l.appendChild(el);}}
+function addOCM(){var v=document.getElementById('n-oc').value.trim();if(!v)return;ocMaster.push(v);document.getElementById('n-oc').value='';renderOCM();save();}
+function rmOCM(i){ocMaster.splice(i,1);renderOCM();save();}
+
+/* ===================== MASTER DAILY/WEEKDAY ===================== */
+function renderDML(){
+  var l=document.getElementById('dml');l.innerHTML='';
+  var e=can('daily_master');
+  for(var i=0;i<dly.length;i++){
+    var el=document.createElement('div');el.className='ri';
+    var b=e?'<button class="ru" onclick="mvDT('+i+',-1)">↑</button><button class="rdw" onclick="mvDT('+i+',1)">↓</button><button class="rd2" onclick="rmDT('+i+')">×</button>':'';
+    el.innerHTML='<span class="rn" style="font-size:11px">📌 '+dly[i]+'</span>'+b;
+    l.appendChild(el);
+  }
+  document.getElementById('d-ar').style.display=e?'flex':'none';
+}
+function addDT(){if(!can('daily_master'))return;var v=document.getElementById('nd').value.trim();if(!v)return;dly.push(v);document.getElementById('nd').value='';renderDML();save();if(curDate)renderPage(curDate);}
+function rmDT(i){if(!can('daily_master'))return;dly.splice(i,1);renderDML();save();if(curDate)renderPage(curDate);}
+function mvDT(i,d){if(!can('daily_master'))return;var j=i+d;if(j<0||j>=dly.length)return;var t=dly[i];dly[i]=dly[j];dly[j]=t;renderDML();save();}
+function renderWDTabs(){
+  var w=document.getElementById('wdt');w.innerHTML='';
+  var wds=['月','火','水','木','金','土','日'];
+  for(var i=0;i<wds.length;i++){
+    var el=document.createElement('div');el.className='wdtb'+(wds[i]===selWd?' on':'');
+    el.textContent=wds[i]+'曜';
+    (function(wd){el.onclick=function(){selWd=wd;renderWML();};})(wds[i]);
+    w.appendChild(el);
   }
 }
-function prevMonth(){calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderCalendar();}
-function nextMonth(){calMonth++;if(calMonth>11){calMonth=0;calYear++;}renderCalendar();}
+function renderWML(){
+  renderWDTabs();
+  var l=document.getElementById('wml');l.innerHTML='';
+  var e=can('wd_master');
+  var ts=wdt2[selWd]||[];
+  if(!ts.length){l.innerHTML='<p class="cle">「'+selWd+'曜日」の追加業務はありません</p>';}
+  else{for(var i=0;i<ts.length;i++){var el=document.createElement('div');el.className='ri';var b=e?'<button class="ru" onclick="mvWT('+i+',-1)">↑</button><button class="rdw" onclick="mvWT('+i+',1)">↓</button><button class="rd2" onclick="rmWT('+i+')">×</button>':'';el.innerHTML='<span class="rn" style="font-size:11px">📅 '+ts[i]+'</span>'+b;l.appendChild(el);}}
+  document.getElementById('w-ar').style.display=e?'flex':'none';
+}
+function addWT(){if(!can('wd_master'))return;var v=document.getElementById('nw').value.trim();if(!v)return;if(!wdt2[selWd])wdt2[selWd]=[];wdt2[selWd].push(v);document.getElementById('nw').value='';renderWML();save();if(curDate)renderPage(curDate);}
+function rmWT(i){if(!can('wd_master'))return;wdt2[selWd].splice(i,1);renderWML();save();if(curDate)renderPage(curDate);}
+function mvWT(i,d){if(!can('wd_master'))return;var arr=wdt2[selWd]||[];var j=i+d;if(j<0||j>=arr.length)return;var t=arr[i];arr[i]=arr[j];arr[j]=t;renderWML();save();}
 
-// ============================================================
-// PAGE LIST
-// ============================================================
-function renderPageList(){
-  const list = document.getElementById('page-list');
-  const sorted = Object.keys(pages).sort();
-  if(!sorted.length){
-    list.innerHTML='<p style="font-size:12px;color:var(--text3);padding:12px;text-align:center">連絡表がありません</p>';
-    return;
+/* ===================== LOCK ===================== */
+function renderLR(){
+  var w=document.getElementById('lr');w.innerHTML='';
+  for(var i=0;i<LOCK_ITEMS.length;i++){
+    var it=LOCK_ITEMS[i];var lk=lkd(it.id);
+    var row=document.createElement('div');row.className='lkr';
+    var badge=lk?'<span class="lkb lk">🔒 ロック中</span>':'<span class="lkb ul">🔓 編集可</span>';
+    var uid='lt-'+it.id;
+    row.innerHTML='<div class="lkrl"><span>'+it.icon+'</span><div><div style="font-size:12px;font-weight:600">'+it.label+'</div>'+badge+'</div></div><label class="lkt"><input type="checkbox" id="'+uid+'"'+(lk?' checked':'')+'><span class="lks"></span></label>';
+    (function(id){row.querySelector('input').onchange=function(){togLk(id,this.checked);};})(it.id);
+    w.appendChild(row);
   }
-  list.innerHTML='';
-  sorted.forEach(ds=>{
-    const wd = WD_LABEL[new Date(ds).getDay()];
-    const el = document.createElement('div');
-    el.className='pitem'+(currentDate===ds?' active':'');
-    el.innerHTML=`<span class="pdate">${formatJp(ds)}</span><span class="pwd wd-${wd}">${wd}</span><button class="pdel" onclick="deletePage('${ds}',event)">×</button>`;
-    el.onclick=(e)=>{if(e.target.classList.contains('pdel'))return;openPage(ds);if(window.innerWidth<768)toggleSidebar();};
-    list.appendChild(el);
-  });
 }
+function togLk(id,v){lks[id]=v;save();renderLR();renderSL();renderPL();renderDML();renderWML();if(curDate&&pages[curDate])renderPage(curDate);}
 
-// ============================================================
-// STAFF & PHS
-// ============================================================
-function renderStaffList(){
-  const list = document.getElementById('staff-list');
-  list.innerHTML='';
-  staffList.forEach((name,i)=>{
-    const el=document.createElement('div');el.className='staff-row';
-    el.innerHTML=`<span class="sname">👤 ${name}</span><button class="staff-del" onclick="removeStaff(${i})">×</button>`;
-    list.appendChild(el);
-  });
-}
-function renderPhsList(){
-  const list = document.getElementById('phs-list');
-  list.innerHTML='';
-  phsList.forEach((num,i)=>{
-    const el=document.createElement('div');el.className='phs-row';
-    el.innerHTML=`<span class="pnum">📞 ${num}</span><button class="staff-del" onclick="removePhs(${i})">×</button>`;
-    list.appendChild(el);
-  });
-}
-function addStaff(){
-  const inp=document.getElementById('new-staff-input');
-  const v=inp.value.trim();
-  if(!v)return;
-  staffList.push(v); inp.value='';
-  renderStaffList(); saveStaff();
-  if(currentDate) renderPage(currentDate);
-}
-function removeStaff(i){
-  staffList.splice(i,1);
-  renderStaffList(); saveStaff();
-  if(currentDate) renderPage(currentDate);
-}
-function addPhs(){
-  const inp=document.getElementById('new-phs-input');
-  const v=inp.value.trim();
-  if(!v)return;
-  phsList.push(v); inp.value='';
-  renderPhsList(); saveStaff();
-  if(currentDate) renderPage(currentDate);
-}
-function removePhs(i){
-  phsList.splice(i,1);
-  renderPhsList(); saveStaff();
-  if(currentDate) renderPage(currentDate);
-}
-
-// ============================================================
-// GENERATE / ADD
-// ============================================================
-function openGenModal(){document.getElementById('gen-overlay').classList.remove('hidden');}
-function closeGenModal(){document.getElementById('gen-overlay').classList.add('hidden');}
-function openNewModal(){document.getElementById('new-overlay').classList.remove('hidden');}
-function closeNewModal(){document.getElementById('new-overlay').classList.add('hidden');}
-
-function generateMonth(){
-  const val=document.getElementById('gen-month').value;
-  if(!val)return;
-  const [y,m]=val.split('-').map(Number);
-  const skipSun=document.getElementById('skip-sun').checked;
-  const days=new Date(y,m,0).getDate();
-  let count=0;
-  for(let d=1;d<=days;d++){
-    const ds=`${y}-${pad(m)}-${pad(d)}`;
-    const wd=new Date(y,m-1,d).getDay();
-    if(skipSun&&wd===0)continue;
-    if(!pages[ds]){pages[ds]=newPageData();count++;}
+/* ===================== SHIFT DATA HELPERS ===================== */
+function getShiftForDay(ds){
+  /* 'YYYY-MM-DD' → {ce:[names], oc:[names]} */
+  var pt=ds.split('-');
+  var ym=pt[0]+'-'+pt[1];
+  var day=parseInt(pt[2]);
+  var result={ce:[],oc:[]};
+  var monthData=shiftData[ym];
+  if(!monthData)return result;
+  for(var name in monthData){
+    var days=monthData[name];
+    if(!days)continue;
+    var info=days[day];
+    if(!info)continue;
+    if(info.shift==='CE'||info.shift==='CE宿直')result.ce.push({name:name,shift:info.shift,oc:info.oc});
+    else if(info.oc)result.oc.push({name:name,shift:info.shift});
   }
-  calYear=y;calMonth=m-1;
-  savePages(); renderCalendar(); renderPageList(); closeGenModal();
-  alert(`✅ ${y}年${m}月分 ${count}枚の連絡表を生成しました！`);
+  return result;
 }
 
-function addSinglePage(){
-  const ds=document.getElementById('new-date').value;
-  if(!ds)return;
-  if(!pages[ds]) pages[ds]=newPageData();
-  savePages(); closeNewModal();
-  calYear=parseInt(ds.split('-')[0]); calMonth=parseInt(ds.split('-')[1])-1;
-  renderCalendar(); renderPageList(); openPage(ds);
+/* ===================== SHIFT IMPORT MODAL ===================== */
+function openShiftImport(){
+  var v=document.getElementById('sim-month').value;
+  renderSIMRows(v);
+  document.getElementById('sim').classList.remove('hd');
+}
+function closeSIM(){document.getElementById('sim').classList.add('hd');}
+document.addEventListener('DOMContentLoaded',function(){
+  var sm=document.getElementById('sim-month');
+  if(sm)sm.onchange=function(){renderSIMRows(this.value);};
+});
+function renderSIMRows(ym){
+  var wrap=document.getElementById('sim-staff-rows');
+  wrap.innerHTML='';
+  if(!ym)return;
+  var pt=ym.split('-');var y=parseInt(pt[0]);var m=parseInt(pt[1]);
+  var days=new Date(y,m,0).getDate();
+  var existing=shiftData[ym]||{};
+  for(var si=0;si<stf.length;si++){
+    var name=stf[si];
+    var staffDays=existing[name]||{};
+    var row=document.createElement('div');row.className='import-staff-row';
+    var inputs='';
+    for(var d=1;d<=days;d++){
+      var info=staffDays[d]||{};
+      var sv=info.shift||'';
+      var oc=info.oc?'checked':'';
+      inputs+='<span style="display:inline-flex;flex-direction:column;align-items:center;gap:1px;margin-right:3px;font-size:9px">';
+      inputs+='<span style="color:var(--txt3)">'+d+'</span>';
+      inputs+='<input type="text" data-name="'+name+'" data-day="'+d+'" class="sim-shift-in" maxlength="6" value="'+sv+'" style="width:34px;font-size:10px;text-align:center;border:1px solid var(--bdr);border-radius:3px;padding:2px 3px;font-family:var(--mo);background:var(--sur2)">';
+      inputs+='<label style="display:flex;align-items:center;gap:1px;font-size:9px;color:var(--oc)"><input type="checkbox" data-name="'+name+'" data-day="'+d+'" class="sim-oc-in" '+oc+' style="width:10px;height:10px;accent-color:var(--oc)">OC</label>';
+      inputs+='</span>';
+    }
+    row.innerHTML='<span class="import-staff-name">'+name+'</span><div style="flex:1;overflow-x:auto;white-space:nowrap">'+inputs+'</div>';
+    wrap.appendChild(row);
+  }
+}
+function saveSIM(){
+  var ym=document.getElementById('sim-month').value;
+  if(!ym)return;
+  var shifts=document.querySelectorAll('.sim-shift-in');
+  var ocs=document.querySelectorAll('.sim-oc-in');
+  var data={};
+  for(var i=0;i<shifts.length;i++){
+    var el=shifts[i];
+    var name=el.getAttribute('data-name');
+    var day=parseInt(el.getAttribute('data-day'));
+    var v=el.value.trim().toUpperCase();
+    if(!v)continue;
+    if(!data[name])data[name]={};
+    if(!data[name][day])data[name][day]={};
+    data[name][day].shift=v;
+  }
+  for(var i=0;i<ocs.length;i++){
+    var el=ocs[i];
+    var name=el.getAttribute('data-name');
+    var day=parseInt(el.getAttribute('data-day'));
+    if(!el.checked)continue;
+    if(!data[name])data[name]={};
+    if(!data[name][day])data[name][day]={};
+    data[name][day].oc=true;
+  }
+  shiftData[ym]=data;
+  save();
+  closeSIM();
+  if(curDate&&pages[curDate])renderPage(curDate);
+  alert('✅ 勤務表を保存しました！');
 }
 
-function newPageData(){ return {duties:{},phsNums:{},checks:{},memo:''}; }
-
-// ============================================================
-// DELETE
-// ============================================================
-function deletePage(ds,e){
+/* ===================== GENERATE / ADD / DELETE ===================== */
+function openGM(){if(!can('page_gen')){alert('🔒 管理者のみ可能です');return;}document.getElementById('gm').classList.remove('hd');}
+function closeGM(){document.getElementById('gm').classList.add('hd');}
+function openNM(){if(!can('page_gen')){alert('🔒 管理者のみ可能です');return;}document.getElementById('nm').classList.remove('hd');}
+function closeNM(){document.getElementById('nm').classList.add('hd');}
+function genM(){
+  var v=document.getElementById('gm-m').value;if(!v)return;
+  var pt=v.split('-');var y=parseInt(pt[0]);var m=parseInt(pt[1]);
+  var sk=document.getElementById('ss').checked;
+  var days=new Date(y,m,0).getDate();var cnt=0;
+  for(var d=1;d<=days;d++){
+    var ds=y+'-'+pad(m)+'-'+pad(d);
+    var w=new Date(y,m-1,d).getDay();
+    if(sk&&w===0)continue;
+    if(!pages[ds]){pages[ds]={duties:{},phsNums:{},checks:{},memo:'',ops:{},oc:{}};cnt++;}
+  }
+  calY=y;calM=m-1;asY=y;asM=m-1;
+  save();renderCal();
+  if(document.getElementById('pane-assign').style.display!=='none')renderAT();
+  closeGM();
+  alert('✅ '+y+'年'+m+'月分 '+cnt+'枚の連絡表を生成しました！');
+}
+function addPage(){
+  var ds=document.getElementById('nm-d').value;if(!ds)return;
+  if(!pages[ds])pages[ds]={duties:{},phsNums:{},checks:{},memo:'',ops:{},oc:{}};
+  save();closeNM();
+  var pt=ds.split('-');calY=parseInt(pt[0]);calM=parseInt(pt[1])-1;
+  renderCal();openPage(ds);
+}
+function delPage(ds,e){
   e.stopPropagation();
-  if(!confirm(`${formatJp(ds)} の連絡表を削除しますか？`))return;
-  delete pages[ds];
-  savePages();
-  if(currentDate===ds){currentDate=null;showEmpty();}
-  renderCalendar(); renderPageList();
+  if(!can('page_gen')){alert('🔒 管理者のみ可能です');return;}
+  if(!confirm(fmtJ(ds)+' の連絡表を削除しますか？'))return;
+  delete pages[ds];save();
+  if(curDate===ds){curDate=null;showEmpty();}
+  renderCal();
 }
 function showEmpty(){
-  document.getElementById('main-area').innerHTML=`
-    <div class="empty-state">
-      <div class="es-icon">📋</div>
-      <div class="es-title">連絡表を選択または作成してください</div>
-      <p class="es-sub">左のカレンダーから日付を選ぶか<br>「1ヶ月生成」で一括作成できます</p>
-    </div>`;
+  document.getElementById('main').innerHTML='<div class="es"><div class="es-ic">📋</div><div class="es-t">連絡表を選択または作成してください</div><p class="es-s">左のカレンダーから日付を選ぶか<br>「1ヶ月生成」で一括作成できます</p></div>';
 }
 
-// ============================================================
-// OPEN PAGE
-// ============================================================
-function openPage(ds){
-  currentDate=ds;
-  renderCalendar(); renderPageList(); renderPage(ds);
-}
+/* ===================== PAGE ===================== */
+function openPage(ds){curDate=ds;renderCal();renderPage(ds);}
 
 function renderPage(ds){
-  if(!pages[ds]) return;
-  const data = pages[ds];
-  const wd   = new Date(ds).getDay();
-  const wdS  = WD_LABEL[wd];
-  const wdF  = WD_FULL[wd];
-  const wdTasks = WEEKDAY_TASKS[wdS]||[];
-  const allTasks = [...DAILY_TASKS,...wdTasks];
-  const doneCount = allTasks.filter((_,i)=>data.checks&&data.checks[i]).length;
-  const pct = allTasks.length?Math.round(doneCount/allTasks.length*100):0;
+  if(!pages[ds])return;
+  var dat=pages[ds];
+  if(!dat.ops)dat.ops={};
+  if(!dat.oc)dat.oc={};
+  var w=new Date(ds).getDay();var ws=WDL[w];var wf=WDF[w];
+  var wtl=wdt2[ws]||[];
+  var all=dly.concat(wtl);
+  var done=0;for(var i=0;i<all.length;i++){if(dat.checks&&dat.checks[i])done++;}
+  var pct=all.length?Math.round(done/all.length*100):0;
+  var dlk=lkd('duty')&&!isAdmin;
+  var clk=lkd('checklist')&&!isAdmin;
+  var mlk=lkd('memo')&&!isAdmin;
+  var olk=lkd('ops')&&!isAdmin;
 
-  const configBanner = IS_CONFIGURED ? '' : `
-    <div class="config-banner">
-      <strong>⚠️ Firebase未設定（デモモード）</strong><br>
-      現在データはこの端末のみに保存されています。複数人でリアルタイム共有するには <code>FIREBASE_CONFIG</code> を設定してください。<a href="setup.md" style="color:var(--orange)">→ 設定手順書を見る</a>
-    </div>`;
+  /* 当日の勤務者情報 */
+  var shiftInfo=getShiftForDay(ds);
 
-  document.getElementById('main-area').innerHTML=`
-    ${configBanner}
-    <div class="page-icon">⚙️</div>
-    <div class="page-title">分院CE連絡表　${formatJp(ds)}（${wdF}）</div>
-    <div class="page-props">
-      <div class="prop-row"><span class="prop-lbl">📅 日付</span><span class="prop-val pv-date">${ds}</span></div>
-      <div class="prop-row"><span class="prop-lbl">📆 曜日</span><span class="prop-val pv-wd">${wdF}</span></div>
-      <div class="prop-row"><span class="prop-lbl">✅ 進捗</span><span class="prop-val pv-prog" id="prop-prog">${doneCount} / ${allTasks.length} 完了</span></div>
-    </div>
-    <div class="callout">💡 担当者をドロップダウンから選択 → PHS番号をセット → チェックリストを完了させてください。入力内容は全員にリアルタイム同期されます。</div>
-    <div class="sec-title">🎯 担当割り当て</div>
-    <div class="duty-grid" id="duty-grid"></div>
-    <hr>
-    <div class="sec-title">✅ 業務チェックリスト</div>
-    <div class="cl-group">
-      <div class="cl-gtitle"><span>📌</span> 日常業務（毎日）</div>
-      <div id="daily-cl"></div>
-    </div>
-    <div class="cl-group">
-      <div class="cl-gtitle"><span>📅</span> 曜日別業務 <span class="wd-badge">${wdF}</span></div>
-      <div id="weekday-cl"></div>
-    </div>
-    <hr>
-    <div class="sec-title">📝 業務連絡・申し送り</div>
-    <textarea class="memo" id="memo" placeholder="申し送り事項、特記事項などをここに記入してください…" rows="5"></textarea>
-    <div class="prog-wrap">
-      <div class="prog-info">
-        <div class="prog-text" id="prog-text">進捗：${pct}%（${doneCount} / ${allTasks.length} 完了）</div>
-        <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:${pct}%"></div></div>
-      </div>
-      <div class="prog-pct ${pct===100?'done':''}" id="prog-pct">${pct}%</div>
-    </div>
-    <div style="margin-top:14px;display:flex;justify-content:flex-end">
-      <button class="btn btn-danger btn-sm" onclick="deletePage('${ds}',{stopPropagation:()=>{}})">🗑 削除</button>
-    </div>
-  `;
+  var h='';
+  h+='<div class="pi">⚙️</div>';
+  h+='<div class="pt2">分院CE連絡表　'+fmtJ(ds)+'（'+wf+'）</div>';
+  h+='<div class="pp">';
+  h+='<div class="pr"><span class="pl">📅 日付</span><span class="pv pv-d">'+ds+'</span></div>';
+  h+='<div class="pr"><span class="pl">📆 曜日</span><span class="pv pv-w">'+wf+'</span></div>';
+  h+='<div class="pr"><span class="pl">✅ 進捗</span><span class="pv pv-p" id="prp">'+done+' / '+all.length+' 完了</span></div>';
+  h+='</div>';
 
-  buildDutyGrid(ds, data);
-  buildChecklist(ds, data, wdTasks, allTasks);
-  const memo = document.getElementById('memo');
-  memo.value = data.memo||'';
-  let memoTimer;
-  memo.addEventListener('input', e=>{
-    clearTimeout(memoTimer);
-    memoTimer = setTimeout(()=>{
-      pages[ds].memo=e.target.value;
-      savePages();
-    },600);
-  });
-}
-
-// ============================================================
-// DUTY GRID
-// ============================================================
-function buildDutyGrid(ds, data){
-  const grid=document.getElementById('duty-grid');
-  DUTIES.forEach(d=>{
-    const saved  = (data.duties  &&data.duties[d.id]) ||'';
-    const savedP = (data.phsNums&&data.phsNums[d.id])||'';
-
-    const card=document.createElement('div');card.className='duty-card';
-
-    // staff select
-    const sel=document.createElement('select');sel.className='dsel'+(saved?' set':'');
-    sel.innerHTML=`<option value="">— 未割当 —</option>`+
-      staffList.map(n=>`<option value="${n}"${n===saved?' selected':''}>${n}</option>`).join('');
-    sel.addEventListener('change',function(){
-      this.classList.toggle('set',!!this.value);
-      if(!pages[ds].duties) pages[ds].duties={};
-      pages[ds].duties[d.id]=this.value;
-      savePages();
-    });
-
-    // phs select
-    const phsSel=document.createElement('select');phsSel.className='psel'+(savedP?' set':'');
-    phsSel.innerHTML=`<option value="">PHS番号 —</option>`+
-      phsList.map(n=>`<option value="${n}"${n===savedP?' selected':''}>${n}</option>`).join('');
-    phsSel.addEventListener('change',function(){
-      this.classList.toggle('set',!!this.value);
-      if(!pages[ds].phsNums) pages[ds].phsNums={};
-      pages[ds].phsNums[d.id]=this.value;
-      savePages();
-    });
-
-    card.innerHTML=`<div class="duty-lbl"><span class="duty-icon">${d.icon}</span>${d.label}</div>`;
-    card.appendChild(sel);
-    const pl=document.createElement('div');pl.className='phs-lbl-sm';pl.textContent='📞 PHS番号';
-    card.appendChild(pl);
-    card.appendChild(phsSel);
-    grid.appendChild(card);
-  });
-}
-
-// ============================================================
-// CHECKLIST
-// ============================================================
-function buildChecklist(ds, data, wdTasks, allTasks){
-  DAILY_TASKS.forEach((t,i)=>document.getElementById('daily-cl').appendChild(makeCheck(ds,i,t,data)));
-  const wdEl=document.getElementById('weekday-cl');
-  if(!wdTasks.length){ wdEl.innerHTML='<p class="cl-empty">この曜日の追加業務はありません</p>'; return; }
-  wdTasks.forEach((t,j)=>wdEl.appendChild(makeCheck(ds,DAILY_TASKS.length+j,t,data)));
-}
-function makeCheck(ds,idx,task,data){
-  const id=`chk-${ds}-${idx}`;
-  const checked=!!(data.checks&&data.checks[idx]);
-  const div=document.createElement('div');div.className='cl-item'+(checked?' done':'');
-  const cb=document.createElement('input');cb.type='checkbox';cb.id=id;cb.checked=checked;
-  const lbl=document.createElement('label');lbl.htmlFor=id;lbl.textContent=task;
-  cb.addEventListener('change',function(){
-    if(!pages[ds].checks) pages[ds].checks={};
-    pages[ds].checks[idx]=this.checked;
-    div.classList.toggle('done',this.checked);
-    savePages();
-    updateProgress(ds);
-  });
-  div.appendChild(cb);div.appendChild(lbl);return div;
-}
-function updateProgress(ds){
-  const data=pages[ds];
-  const wd=new Date(ds).getDay();
-  const wdTasks=WEEKDAY_TASKS[WD_LABEL[wd]]||[];
-  const allTasks=[...DAILY_TASKS,...wdTasks];
-  const done=allTasks.filter((_,i)=>data.checks&&data.checks[i]).length;
-  const pct=allTasks.length?Math.round(done/allTasks.length*100):0;
-  const fill=document.getElementById('prog-fill');
-  const txt=document.getElementById('prog-text');
-  const pctEl=document.getElementById('prog-pct');
-  const propEl=document.getElementById('prop-prog');
-  if(fill) fill.style.width=pct+'%';
-  if(txt)  txt.textContent=`進捗：${pct}%（${done} / ${allTasks.length} 完了）`;
-  if(pctEl){pctEl.textContent=pct+'%';pctEl.className='prog-pct'+(pct===100?' done':'');}
-  if(propEl) propEl.textContent=`${done} / ${allTasks.length} 完了`;
-}
-
-// ============================================================
-// TABS / SIDEBAR
-// ============================================================
-function switchTab(t){
-  ['cal','staff'].forEach(id=>{
-    document.getElementById('tab-'+id).classList.toggle('active',id===t);
-    document.getElementById('pane-'+id).style.display=id===t?'':'none';
-  });
-  document.getElementById('pane-staff').style.display= t==='staff'?'flex':'none';
-  if(t==='cal') document.getElementById('pane-cal').style.display='';
-}
-function toggleSidebar(){
-  const sb=document.getElementById('sidebar');
-  sidebarOpen=!sidebarOpen;
-  sb.classList.toggle('hidden-mobile',!sidebarOpen);
-}
-
-// ============================================================
-// UTILS
-// ============================================================
-function toDateStr(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
-function toMonthStr(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;}
-function pad(n){return String(n).padStart(2,'0');}
-function formatJp(ds){const[y,m,d]=ds.split('-');return `${y}年${parseInt(m)}月${parseInt(d)}日`;}
-
-// click outside sidebar to close on mobile
-document.addEventListener('click',e=>{
-  if(window.innerWidth<768 && sidebarOpen){
-    const sb=document.getElementById('sidebar');
-    const hb=document.getElementById('hamburger');
-    if(!sb.contains(e.target)&&!hb.contains(e.target)){
-      sidebarOpen=false; sb.classList.add('hidden-mobile');
+  /* 勤務者プール */
+  h+='<div class="pool-wrap" id="pool-wrap">';
+  h+='<div class="pool-title"><div class="pool-title-left"><span>👥</span><span>当日勤務者一覧</span><span class="pool-note">— タップすると担当割り当てに移動します</span></div>';
+  if(shiftInfo.ce.length===0&&shiftInfo.oc.length===0){
+    h+='<button class="btn btn-g btn-sm" onclick="openShiftImport()" style="font-size:10px">📋 勤務表を入力</button>';
+  }
+  h+='</div>';
+  h+='<div class="pool-chips" id="pool-chips">';
+  if(shiftInfo.ce.length===0&&shiftInfo.oc.length===0){
+    h+='<span class="pool-empty">勤務表データがありません。「スタッフ」タブから勤務表を入力してください。</span>';
+  } else {
+    if(shiftInfo.ce.length>0){
+      h+='<div class="pool-section-label">🔵 CE勤務</div>';
+      for(var i=0;i<shiftInfo.ce.length;i++){
+        var ci=shiftInfo.ce[i];
+        h+='<div class="pool-chip ce-chip" id="chip-'+ci.name.replace(/\s/g,'_')+'" onclick="assignFromPool(\''+ds+'\',\''+ci.name+'\')">';
+        h+=ci.name+'<span class="chip-shift">'+ci.shift+'</span>';
+        if(ci.oc)h+='<span style="font-size:9px;background:var(--oc-bg);color:var(--oc);padding:1px 4px;border-radius:3px;margin-left:2px">OC</span>';
+        h+='</div>';
+      }
+    }
+    if(shiftInfo.oc.length>0){
+      h+='<div class="pool-section-label" style="margin-top:4px">🟠 オンコール（OC）</div>';
+      for(var i=0;i<shiftInfo.oc.length;i++){
+        var oi=shiftInfo.oc[i];
+        h+='<div class="pool-chip oc-chip" id="chip-'+oi.name.replace(/\s/g,'_')+'" onclick="assignFromPool(\''+ds+'\',\''+oi.name+'\')">';
+        h+=oi.name+'<span class="chip-shift">'+oi.shift+'</span>';
+        h+='</div>';
+      }
     }
   }
-});
-</script>
-</body>
-</html>
+  h+='</div></div>';
+
+  h+='<div class="co">💡 上の勤務者一覧から名前をタップすると担当割り当てに自動入力されます。割り当て済みの人は一覧から消えます。</div>';
+
+  /* 担当割り当て */
+  h+='<div class="st">🎯 担当割り当て'+(dlk?'<span class="slb lk">🔒</span>':'')+'</div>';
+  if(dlk)h+='<div class="ln">🔒 担当割り当ては管理者によってロックされています</div>';
+  h+='<div class="dg" id="dg"></div>';
+
+  /* OC（オンコール）割り当て */
+  h+='<div class="oc-card">';
+  h+='<div class="oc-card-title">📞 オンコール（OC）担当</div>';
+  h+='<div class="oc-row"><span class="oc-label">種別</span><select class="oc-sel'+(dat.oc&&dat.oc.type?' set':'')+'" id="oc-type-sel">';
+  h+='<option value="">— 種別を選択 —</option>';
+  for(var i=0;i<ocMaster.length;i++){
+    h+='<option value="'+ocMaster[i]+'"'+(dat.oc&&dat.oc.type===ocMaster[i]?' selected':'')+'>'+ocMaster[i]+'</option>';
+  }
+  h+='</select></div>';
+  h+='<div class="oc-row"><span class="oc-label">担当者</span><select class="oc-sel'+(dat.oc&&dat.oc.staff?' set':'')+'" id="oc-staff-sel">';
+  h+='<option value="">— 担当者を選択 —</option>';
+  for(var i=0;i<stf.length;i++){
+    h+='<option value="'+stf[i]+'"'+(dat.oc&&dat.oc.staff===stf[i]?' selected':'')+'>'+stf[i]+'</option>';
+  }
+  h+='</select></div>';
+  h+='<div class="oc-row"><span class="oc-label">備考</span><input type="text" class="oc-txt" id="oc-note" value="'+(dat.oc&&dat.oc.note?dat.oc.note:'')+'" placeholder="備考など…"></div>';
+  h+='</div>';
+  h+='<hr>';
+
+  /* 業務内容 */
+  h+='<div class="st">🏥 当日業務内容'+(olk?'<span class="slb lk">🔒</span>':'')+'</div>';
+  if(olk)h+='<div class="ln">🔒 業務内容は管理者によってロックされています</div>';
+  h+='<div class="ops-grid" id="ops-grid"></div>';
+  h+='<hr>';
+
+  /* チェックリスト */
+  h+='<div class="st">✅ 業務チェックリスト'+(clk?'<span class="slb lk">🔒</span>':'')+'</div>';
+  h+='<div class="clg'+(clk?' lg':'')+'"><div class="clt"><span>📌</span> 共通業務（毎日・'+dly.length+'項目）</div><div id="dcl"></div></div>';
+  h+='<div class="clg'+(clk?' lg':'')+'"><div class="clt"><span>📅</span> 曜日別業務 <span class="wb">'+wf+'</span></div><div id="wcl"></div></div>';
+  h+='<hr>';
+
+  /* 業務連絡 */
+  h+='<div class="st">📝 業務連絡・申し送り'+(mlk?'<span class="slb lk">🔒</span>':'')+'</div>';
+  h+='<textarea class="mo" id="mo" rows="5" placeholder="申し送り事項などをここに記入…"'+(mlk?' readonly style="background:var(--sur2);cursor:not-allowed;color:var(--txt2)"':'')+'></textarea>';
+  if(mlk)h+='<div class="ln" style="margin-top:6px">🔒 申し送り欄は管理者によってロックされています</div>';
+
+  /* 進捗バー */
+  h+='<div class="pgw"><div class="pgi"><div class="pgt" id="pgt">進捗：'+pct+'%（'+done+' / '+all.length+' 完了）</div><div class="pgtr"><div class="pgf" id="pgf" style="width:'+pct+'%"></div></div></div><div class="pgp'+(pct===100?' dn':'')+'" id="pgp">'+pct+'%</div></div>';
+  if(can('page_gen'))h+='<div style="margin-top:13px;display:flex;justify-content:flex-end"><button class="btn btn-d btn-sm" onclick="delPage(\''+ds+'\',{stopPropagation:function(){}})">🗑 削除</button></div>';
+
+  document.getElementById('main').innerHTML=h;
+  buildDG(ds,dat,dlk);
+  buildOPS(ds,dat,olk);
+  buildCL(ds,dat,wtl,all,clk);
+
+  /* OC イベント */
+  var ocTS=document.getElementById('oc-type-sel');
+  var ocSS=document.getElementById('oc-staff-sel');
+  var ocNI=document.getElementById('oc-note');
+  if(ocTS)ocTS.onchange=function(){this.classList.toggle('set',!!this.value);if(!pages[ds].oc)pages[ds].oc={};pages[ds].oc.type=this.value;save();};
+  if(ocSS)ocSS.onchange=function(){this.classList.toggle('set',!!this.value);if(!pages[ds].oc)pages[ds].oc={};pages[ds].oc.staff=this.value;save();};
+  if(ocNI){var t2;ocNI.oninput=function(){var v=this.value;clearTimeout(t2);t2=setTimeout(function(){if(!pages[ds].oc)pages[ds].oc={};pages[ds].oc.note=v;save();},600);};}
+
+  /* メモ */
+  var mo=document.getElementById('mo');mo.value=dat.memo||'';
+  if(!mlk){var t;mo.oninput=function(){var v=this.value;clearTimeout(t);t=setTimeout(function(){pages[ds].memo=v;save();},600);};}
+
+  /* プール更新（割り当て済みを隠す） */
+  refreshPool(ds);
+}
+
+/* ===================== POOL: 勤務者一覧 ===================== */
+function refreshPool(ds){
+  /* 担当に設定済みの名前を収集 */
+  var dat=pages[ds];
+  var assigned={};
+  if(dat&&dat.duties){
+    for(var k in dat.duties){if(dat.duties[k])assigned[dat.duties[k]]=true;}
+  }
+  /* OCも除外 */
+  if(dat&&dat.oc&&dat.oc.staff)assigned[dat.oc.staff]=true;
+
+  /* プールのチップを表示/非表示 */
+  var chips=document.querySelectorAll('.pool-chip');
+  var visibleCount=0;
+  for(var i=0;i<chips.length;i++){
+    var chip=chips[i];
+    /* data-nameを取得（chip idから復元） */
+    var idPart=chip.id.replace('chip-','').replace(/_/g,' ');
+    if(assigned[idPart]){
+      chip.style.display='none';
+    } else {
+      chip.style.display='';
+      visibleCount++;
+    }
+  }
+  /* 全員割り当て済みならメッセージ */
+  var poolChips=document.getElementById('pool-chips');
+  if(poolChips){
+    var existing=poolChips.querySelector('.pool-all-done');
+    if(visibleCount===0&&chips.length>0){
+      if(!existing){
+        var msg=document.createElement('span');msg.className='pool-empty pool-all-done';
+        msg.textContent='✅ 全員の担当割り当てが完了しました！';
+        poolChips.appendChild(msg);
+      }
+    } else {
+      if(existing)existing.remove();
+    }
+  }
+}
+
+/* プールから担当にアサイン */
+function assignFromPool(ds,name){
+  var dat=pages[ds];
+  if(!dat)return;
+  /* 未割り当ての担当スロットを順番に探して入れる */
+  var assigned=dat.duties||{};
+  var dutyOrder=['ope','ope_sub','cath','cath_sub','ward','device'];
+  var targetDuty=null;
+  for(var i=0;i<dutyOrder.length;i++){
+    if(!assigned[dutyOrder[i]]){targetDuty=dutyOrder[i];break;}
+  }
+  if(!targetDuty){
+    /* 全スロット埋まっていたらOCへ */
+    if(!dat.oc)dat.oc={};
+    if(!dat.oc.staff){
+      dat.oc.staff=name;
+      save();
+      /* OC選択欄を更新 */
+      var ocSS=document.getElementById('oc-staff-sel');
+      if(ocSS){ocSS.value=name;ocSS.classList.add('set');}
+      refreshPool(ds);
+      return;
+    }
+    alert(name+'さん：全ての担当スロットが埋まっています。手動で割り当ててください。');
+    return;
+  }
+  /* セット */
+  if(!dat.duties)dat.duties={};
+  dat.duties[targetDuty]=name;
+  save();
+  /* ドロップダウンを更新 */
+  var sel=document.getElementById('sel-'+targetDuty);
+  if(sel){sel.value=name;sel.classList.add('set');}
+  refreshPool(ds);
+}
+
+/* ===================== DUTY GRID ===================== */
+function buildDG(ds,dat,locked){
+  var g=document.getElementById('dg');
+  for(var i=0;i<DUTIES.length;i++){
+    var d=DUTIES[i];
+    var sv=(dat.duties&&dat.duties[d.id])||'';
+    var svp=(dat.phsNums&&dat.phsNums[d.id])||'';
+    var phsLk=lkd('phs')&&!isAdmin;
+    var card=document.createElement('div');card.className='dc'+(locked?' lc':'');
+    var opts='<option value="">— 未割当 —</option>';
+    for(var j=0;j<stf.length;j++)opts+='<option value="'+stf[j]+'"'+(stf[j]===sv?' selected':'')+'>'+stf[j]+'</option>';
+    var popts='<option value="">PHS番号 —</option>';
+    for(var j=0;j<phs.length;j++)popts+='<option value="'+phs[j]+'"'+(phs[j]===svp?' selected':'')+'>'+phs[j]+'</option>';
+    card.innerHTML='<div class="dl"><span class="di">'+d.icon+'</span>'+d.label+'</div>'
+      +'<select class="ds2'+(sv?' set':'')+'"'+(locked?' disabled':'')+' id="sel-'+d.id+'">'+opts+'</select>'
+      +'<div class="pl2">📞 PHS番号</div>'
+      +'<select class="ps'+(svp?' set':'')+'"'+((locked||phsLk)?' disabled':'')+' id="psel-'+d.id+'">'+popts+'</select>';
+    g.appendChild(card);
+    if(!locked){
+      (function(did,ds){
+        var el=document.getElementById('sel-'+did);
+        el.onchange=function(){
+          this.classList.toggle('set',!!this.value);
+          if(!pages[ds].duties)pages[ds].duties={};
+          pages[ds].duties[did]=this.value;
+          save();
+          refreshPool(ds);
+        };
+      })(d.id,ds);
+    }
+    if(!locked&&!phsLk){
+      (function(did,ds){
+        var el=document.getElementById('psel-'+did);
+        el.onchange=function(){this.classList.toggle('set',!!this.value);if(!pages[ds].phsNums)pages[ds].phsNums={};pages[ds].phsNums[did]=this.value;save();};
+      })(d.id,ds);
+    }
+  }
+}
+
+/* ===================== OPERATIONS ===================== */
+function buildOPS(ds,dat,locked){
+  var g=document.getElementById('ops-grid');
+  var ops=dat.ops||{};
+  var dis=locked?' disabled':'';
+  function mkCard(title,content){var c=document.createElement('div');c.className='ops-card';c.innerHTML='<div class="ops-title">'+title+'</div>'+content;return c;}
+
+  var opeOpts='<option value="">-- 選択 --</option>';
+  for(var i=0;i<opeMaster.length;i++)opeOpts+='<option value="'+opeMaster[i]+'"'+(ops.ope_sel===opeMaster[i]?' selected':'')+'>'+opeMaster[i]+'</option>';
+  opeOpts+='<option value="__free__"'+(ops.ope_sel==='__free__'?' selected':'')+'>自由記述…</option>';
+  g.appendChild(mkCard('🔪 オペ',
+    '<div class="ops-row"><span class="ops-label">術式</span><div class="ops-combo"><select class="ops-sel" id="ops-ope-sel"'+dis+'>'+opeOpts+'</select><input type="text" class="ops-txt" id="ops-ope-txt" value="'+(ops.ope_txt||'')+'" placeholder="自由記述…"'+dis+(ops.ope_sel!=='__free__'?' style="display:none"':'')+' ></div></div>'
+    +'<div class="ops-row"><span class="ops-label">件数</span><input type="number" class="ops-num" id="ops-ope-num" min="0" value="'+(ops.ope_num||'')+'" placeholder="0"'+dis+'><span class="ops-unit">件</span></div>'
+    +'<div class="ops-row"><span class="ops-label">備考</span><input type="text" class="ops-txt" id="ops-ope-note" value="'+(ops.ope_note||'')+'" placeholder="備考…"'+dis+'></div>'
+  ));
+
+  var cathOpts='<option value="">-- 選択 --</option>';
+  for(var i=0;i<cathMaster.length;i++)cathOpts+='<option value="'+cathMaster[i]+'"'+(ops.cath_sel===cathMaster[i]?' selected':'')+'>'+cathMaster[i]+'</option>';
+  cathOpts+='<option value="__free__"'+(ops.cath_sel==='__free__'?' selected':'')+'>自由記述…</option>';
+  g.appendChild(mkCard('🫀 カテ',
+    '<div class="ops-row"><span class="ops-label">種別</span><div class="ops-combo"><select class="ops-sel" id="ops-cath-sel"'+dis+'>'+cathOpts+'</select><input type="text" class="ops-txt" id="ops-cath-txt" value="'+(ops.cath_txt||'')+'" placeholder="自由記述…"'+dis+(ops.cath_sel!=='__free__'?' style="display:none"':'')+' ></div></div>'
+    +'<div class="ops-row"><span class="ops-label">件数</span><input type="number" class="ops-num" id="ops-cath-num" min="0" value="'+(ops.cath_num||'')+'" placeholder="0"'+dis+'><span class="ops-unit">件</span></div>'
+    +'<div class="ops-row"><span class="ops-label">備考</span><input type="text" class="ops-txt" id="ops-cath-note" value="'+(ops.cath_note||'')+'" placeholder="備考…"'+dis+'></div>'
+  ));
+  g.appendChild(mkCard('🚶 6MW（6分間歩行）',
+    '<div class="ops-row"><span class="ops-label">件数</span><input type="number" class="ops-num" id="ops-mw-num" min="0" value="'+(ops.mw_num||'')+'" placeholder="0"'+dis+'><span class="ops-unit">件</span></div>'
+    +'<div class="ops-row"><span class="ops-label">備考</span><input type="text" class="ops-txt" id="ops-mw-note" value="'+(ops.mw_note||'')+'" placeholder="備考…"'+dis+'></div>'
+  ));
+  g.appendChild(mkCard('🌙 PSG（睡眠検査）',
+    '<div class="ops-row"><span class="ops-label">装着</span><input type="text" class="ops-txt" id="ops-psg-on" value="'+(ops.psg_on||'')+'" placeholder="号室など…"'+dis+'></div>'
+    +'<div class="ops-row"><span class="ops-label">外し</span><input type="text" class="ops-txt" id="ops-psg-off" value="'+(ops.psg_off|

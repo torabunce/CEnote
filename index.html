@@ -267,7 +267,14 @@ hr{border:none;border-top:1px solid var(--bdr);margin:20px 0}
   .hbg{display:flex}
   .sb{position:fixed;top:var(--th);left:0;bottom:0;z-index:200}
   .sb.hm{transform:translateX(-100%)}
-  .tb-sub,.sl{display:none}
+  .tb-sub,.tb-sep,.sl{display:none}
+  .tb{gap:6px;padding:0 10px}
+  .tb-logo{font-size:13px}
+  .tb-btns{gap:4px;margin-left:auto}
+  .tb-btns .btn{font-size:11px;padding:5px 8px}
+  .btn-nm-text{display:none}
+  .btn-gm-text{display:none}
+  .uc-name{max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .atw{padding:14px 10px 60px}
 }
 @media(max-width:480px){
@@ -445,8 +452,8 @@ hr{border:none;border-top:1px solid var(--bdr);margin:20px 0}
   <span class="tb-sep">|</span>
   <span class="tb-sub">臨床工学部</span>
   <div class="tb-btns">
-    <button class="btn btn-g btn-sm" onclick="openNM()">＋ 1日追加</button>
-    <button class="btn btn-p btn-sm" onclick="openGM()">📅 1ヶ月生成</button>
+    <button class="btn btn-g btn-sm" onclick="openNM()">＋<span class="btn-nm-text"> 1日追加</span></button>
+    <button class="btn btn-p btn-sm" onclick="openGM()">📅<span class="btn-gm-text"> 1ヶ月生成</span></button>
   </div>
   <div class="sd" id="sync-dot"></div>
   <span class="sl">ローカル保存</span>

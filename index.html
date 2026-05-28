@@ -781,7 +781,8 @@ var currentUser = null; /* { uid, email, displayName, isAdmin } */
 function init() {
   /* ?preview=1 でログインをスキップしてデモ確認できる */
   var params = new URLSearchParams(window.location.search);
-  if (params.get('preview') === '1') {
+  var isPreview = params.get('preview') === '1';
+  if (isPreview) {
     document.getElementById('login-ov').classList.add('hd');
     isAdmin = true;
     currentUser = {uid:'preview', email:'preview@demo', displayName:'プレビュー(管理者)', isAdmin:true};
@@ -801,7 +802,7 @@ function init() {
   document.getElementById('gm-month').value = toMS(now);
   document.getElementById('nm-date').value = toDS(now);
   loadD();
-  fbInit();
+  if (!isPreview) fbInit();
   renderCal();
   renderStfList(); renderPhsList();
   renderDlyList(); renderWdlyList();
@@ -2036,7 +2037,8 @@ function parseShiftSheet(wb, fileName) {
   saveBtn.style.display = 'none';
   parsedShiftData = null;
 
-  /* ===== シート選択 ===== */
+  /* ===== シート選択 =====
+     優先順位: アクティブシート → 「勤務」含む → 年月パターン（分202604等）→ 先頭 */
   var sheetName = null;
   try {
     if (wb.Workbook && wb.Workbook.WBView && wb.Workbook.WBView[0] != null) {
@@ -2046,6 +2048,14 @@ function parseShiftSheet(wb, fileName) {
   if (!sheetName) {
     for (var i = 0; i < wb.SheetNames.length; i++) {
       if (wb.SheetNames[i].indexOf('\u52e4\u52d9') !== -1) { sheetName = wb.SheetNames[i]; break; }
+    }
+  }
+  if (!sheetName) {
+    /* 「分YYYYMM」「YYYYMM」「YYYY-MM」など年月パターンを持つシートを探す */
+    for (var i = 0; i < wb.SheetNames.length; i++) {
+      if (/\d{6}/.test(wb.SheetNames[i]) || /\d{4}[-\/]\d{2}/.test(wb.SheetNames[i])) {
+        sheetName = wb.SheetNames[i]; break;
+      }
     }
   }
   if (!sheetName) sheetName = wb.SheetNames[0];
@@ -2065,100 +2075,160 @@ function parseShiftSheet(wb, fileName) {
     }
   }
 
-  /* ===== 日付行を特定（最初に見つかった1行のみ使用） =====
-     行4(index3)にも別のシリアル値が入っているためマージしない */
+  /* ===== 形式判定と年月・日付列マッピング構築 =====
+
+     【新形式】分院勤務表_.xlsx
+       行1(idx0): ヘッダ文字列
+       行2(idx1): col2にdatetime（月初日付）→ 年月取得
+       行3(idx2): col3,5,7...に整数1〜31（2列刻み）
+       行4(idx3): 曜日行
+       行5(idx4): イベント行
+       行6(idx5)〜: スタッフ（職員番号行・氏名行の2行ペア）
+
+     【旧形式】
+       日付シリアル値が10件以上並ぶ行を自動検索 */
+
   var dateRowIdx = -1;
   var colToDay   = {};
   var ym         = null;
+  var newFormat  = false;  /* 新形式フラグ */
 
-  for (var ri = 0; ri <= Math.min(maxRow, 8); ri++) {
-    var dc = 0, tmpCTD = {}, tmpYm = null, tmpYmFull = null;
-    for (var ci = 0; ci <= maxCol; ci++) {
-      var v = grid[ri][ci];
-      if (typeof v === 'number' && v > 40000 && v < 60000) {
-        var d = new Date(Math.round((v - 25569) * 86400 * 1000));
-        var dy = d.getDate();
-        if (dy < 1 || dy > 31) continue;
-        var dYm = d.getFullYear() + '-' + pad(d.getMonth() + 1);
-        /* 最初に見つかった年月以外はスキップ（翌月データを除外） */
-        if (!tmpYmFull) tmpYmFull = dYm;
-        if (dYm !== tmpYmFull) continue;
-        /* 同じ日付が既にある場合は最初の列のみ使用 */
-        var alreadyExists = false;
-        for (var k in tmpCTD) { if (tmpCTD[k] === dy) { alreadyExists = true; break; } }
-        if (alreadyExists) continue;
-        tmpCTD[ci] = dy;
-        if (!tmpYm) tmpYm = dYm;
-        dc++;
+  /* ── 新形式判定: 行3(idx2)にcol3から2列刻みで整数1〜31が並ぶか ── */
+  (function() {
+    var row2 = grid[2] || [];
+    var intCount = 0;
+    /* col3,5,7...（奇数列、0-indexed col3=C列）を確認 */
+    for (var ci = 3; ci <= Math.min(maxCol, 63); ci += 2) {
+      var v = row2[ci];
+      if (typeof v === 'number' && v >= 1 && v <= 31 && v === Math.floor(v)) intCount++;
+    }
+    if (intCount >= 20) {
+      newFormat  = true;
+      dateRowIdx = 2; /* idx2 = 行3 */
+      /* 年月: 行2(idx1)のcol2にdatetimeがある */
+      var dateCell = grid[1] ? grid[1][2] : null;
+      if (dateCell && typeof dateCell === 'number' && dateCell > 40000) {
+        /* XLSXシリアル値 → Date */
+        var d0 = new Date(Math.round((dateCell - 25569) * 86400 * 1000));
+        ym = d0.getFullYear() + '-' + pad(d0.getMonth() + 1);
+      } else if (dateCell instanceof Date || (dateCell && dateCell.getFullYear)) {
+        ym = dateCell.getFullYear() + '-' + pad(dateCell.getMonth() + 1);
+      }
+      /* colToDay: col3→1日, col5→2日, col7→3日... */
+      for (var ci = 3; ci <= Math.min(maxCol, 63); ci += 2) {
+        var v = row2[ci];
+        if (typeof v === 'number' && v >= 1 && v <= 31 && v === Math.floor(v)) {
+          colToDay[ci] = v;
+        }
       }
     }
-    if (dc >= 20) {
-      dateRowIdx = ri;
-      colToDay   = tmpCTD;
-      ym         = tmpYm;
-      break;
+  })();
+
+  /* ── 旧形式: シリアル値が20件以上並ぶ行を探す ── */
+  if (!newFormat) {
+    for (var ri = 0; ri <= Math.min(maxRow, 8); ri++) {
+      var dc = 0, tmpCTD = {}, tmpYm = null, tmpYmFull = null;
+      for (var ci = 0; ci <= maxCol; ci++) {
+        var v = grid[ri][ci];
+        if (typeof v === 'number' && v > 40000 && v < 60000) {
+          var d = new Date(Math.round((v - 25569) * 86400 * 1000));
+          var dy = d.getDate();
+          if (dy < 1 || dy > 31) continue;
+          var dYm = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+          if (!tmpYmFull) tmpYmFull = dYm;
+          if (dYm !== tmpYmFull) continue;
+          var alreadyExists = false;
+          for (var k in tmpCTD) { if (tmpCTD[k] === dy) { alreadyExists = true; break; } }
+          if (alreadyExists) continue;
+          tmpCTD[ci] = dy;
+          if (!tmpYm) tmpYm = dYm;
+          dc++;
+        }
+      }
+      if (dc >= 20) {
+        dateRowIdx = ri; colToDay = tmpCTD; ym = tmpYm; break;
+      }
     }
   }
 
-  if (dateRowIdx === -1) {
-    var m2 = fileName.match(/(\d{4})[_\-\u5e74](\d{1,2})/);
+  /* ── ym確定できない場合はシート名・ファイル名から抽出 ── */
+  if (!ym) {
+    var m2 = (sheetName + ' ' + fileName).match(/(\d{4})[_\-\u5e74\/]?(\d{2})/);
     if (m2) ym = m2[1] + '-' + pad(parseInt(m2[2]));
+  }
+
+  if (dateRowIdx === -1 || !ym) {
     resultEl.innerHTML = '<div style="color:var(--rd);font-size:12px;padding:10px">\u274c \u65e5\u4ed8\u884c\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093\u3002\u30b7\u30fc\u30c8: ' + sheetName + '</div>';
     return;
   }
 
-  /* ===== イベント行を特定 =====
-     日付行の次の行から最大5行を走査
-     条件: col2が空/数字のみ、かつ日付列または日付列±1に文字列がある行
-     ※日付列の右隣（偶数列）にイベントが入るケースに対応 */
+  /* ===== イベント行の特定 ===== */
   var WD_CHARS = ['\u6708','\u706b','\u6c34','\u6728','\u91d1','\u571f','\u65e5'];
-
-  /* まず「日付列の隣も含めた走査用セット」を作成 */
-  var dateCols = {};  /* 日付に対応する列（奇数列）*/
+  var dateCols = {};
   for (var ci in colToDay) dateCols[parseInt(ci)] = true;
 
   var evtRowIdx = -1;
-  for (var ri = dateRowIdx + 1; ri <= Math.min(maxRow, dateRowIdx + 6); ri++) {
-    var nameCol2 = (grid[ri][2] || '').toString().trim();
-    if (nameCol2 && !/^[\d\s\u3000]+$/.test(nameCol2)) continue; /* 氏名があればスキップ */
-    var hasEvt = false;
-    for (var ci = 0; ci <= maxCol; ci++) {
-      var ev = (grid[ri][ci] || '').toString().trim();
-      if (!ev) continue;
-      if (WD_CHARS.indexOf(ev) !== -1) continue;
-      if (/^\d+$/.test(ev)) continue; /* 数字のみ（シリアル値等）除外 */
-      /* この列または左隣が日付列か */
-      if (dateCols[ci] || dateCols[ci - 1]) { hasEvt = true; break; }
+
+  if (newFormat) {
+    /* 新形式: 行5(idx4)固定 */
+    evtRowIdx = 4;
+  } else {
+    /* 旧形式: 日付行の直後から走査 */
+    for (var ri = dateRowIdx + 1; ri <= Math.min(maxRow, dateRowIdx + 6); ri++) {
+      var nameCol2 = (grid[ri][2] || '').toString().trim();
+      if (nameCol2 && !/^[\d\s\u3000]+$/.test(nameCol2)) continue;
+      var hasEvt = false;
+      for (var ci = 0; ci <= maxCol; ci++) {
+        var ev = (grid[ri][ci] || '').toString().trim();
+        if (!ev) continue;
+        if (WD_CHARS.indexOf(ev) !== -1) continue;
+        if (/^\d+$/.test(ev)) continue;
+        if (dateCols[ci] || dateCols[ci - 1]) { hasEvt = true; break; }
+      }
+      if (hasEvt) { evtRowIdx = ri; break; }
     }
-    if (hasEvt) { evtRowIdx = ri; break; }
   }
 
   /* ===== イベント抽出 =====
-     日付列（奇数列）とその右隣（偶数列）の両方を確認
-     偶数列のイベントは左隣の奇数列の日付に紐付け */
+     新形式: イベントはcol17,32,34...に文字列（シフト列・その右隣の列どちらもあり）
+     日付列（colToDay）またはその右隣（+1）のどちらかにある文字列をイベントとして扱う */
   var evts = {};
   if (evtRowIdx !== -1) {
     var evtRow = grid[evtRowIdx] || [];
     for (var ci = 0; ci < evtRow.length; ci++) {
-      var ev = (evtRow[ci] || '').toString().trim();
+      var ev = evtRow[ci];
       if (!ev) continue;
-      if (WD_CHARS.indexOf(ev) !== -1) continue;
-      if (/^\d+$/.test(ev)) continue;
+      if (ev instanceof Date || (typeof ev === 'number' && ev > 40000)) continue;
+      var evStr = ev.toString().trim();
+      if (!evStr) continue;
+      if (WD_CHARS.indexOf(evStr) !== -1) continue;
+      if (/^\d+$/.test(evStr)) continue;
       /* 日付列そのものか、左隣が日付列 */
       var dayNum = colToDay[ci] || colToDay[ci - 1] || null;
       if (!dayNum) continue;
       if (!evts[dayNum]) evts[dayNum] = [];
-      if (evts[dayNum].indexOf(ev) === -1) evts[dayNum].push(ev);
+      if (evts[dayNum].indexOf(evStr) === -1) evts[dayNum].push(evStr);
     }
   }
 
-  /* ===== スタッフ走査（2行ペア） =====
-     氏名行(col2=氏名)とその直前の職員番号行(col2=数字)のペア */
+  /* ===== スタッフ走査 =====
+     新形式: 行7(idx6)〜 で 職員番号行(col2=数字)→氏名行(col2=氏名) の2行ペア
+     旧形式: 同じロジック */
   var result = {};
-  var stfStart = (evtRowIdx !== -1 ? evtRowIdx : dateRowIdx + 2) + 1;
+
+  /* スタッフ開始行を決定 */
+  var stfStart;
+  if (newFormat) {
+    /* 新形式: 行6(idx5)からイベント行（idx4）の次 → idx5 */
+    stfStart = 5;
+  } else {
+    stfStart = (evtRowIdx !== -1 ? evtRowIdx : dateRowIdx + 2) + 1;
+  }
 
   for (var ri = stfStart; ri <= maxRow; ri++) {
-    var col2 = (grid[ri][2] || '').toString().trim().replace(/[\u3000\s]+/g, ' ').trim();
+    var col2raw = grid[ri][2];
+    if (col2raw === null || col2raw === undefined) continue;
+    var col2 = col2raw.toString().trim().replace(/[\u3000\s]+/g, ' ').trim();
     if (!col2 || col2 === '#N/A') continue;
     if (/^[\d\s\u3000]+$/.test(col2)) continue;  /* 職員番号行スキップ */
     if (WD_CHARS.indexOf(col2) !== -1) continue;
@@ -2172,29 +2242,20 @@ function parseShiftSheet(wb, fileName) {
       var dayNum = colToDay[ci];
       var ciInt  = parseInt(ci);
 
-      /* 氏名行: CE完全一致 */
+      /* 氏名行: シフト値を確認 */
       var shiftVal = (grid[ri][ciInt] || '').toString().trim().toUpperCase();
+      /* CE完全一致のみ */
       if (shiftVal === 'CE') {
         if (!result[name][dayNum]) result[name][dayNum] = {};
         result[name][dayNum].shift = 'CE';
       }
 
-      /* 職員番号行: OC完全一致 */
+      /* 職員番号行: OC完全一致（OC×は除外） */
       var ocVal = (numRow[ciInt] || '').toString().trim().toUpperCase();
       if (ocVal === 'OC') {
         if (!result[name][dayNum]) result[name][dayNum] = {};
         result[name][dayNum].oc = true;
       }
-    }
-  }
-
-  /* ===== ym確定 ===== */
-  if (!ym) {
-    var m2 = fileName.match(/(\d{4})[_\-\u5e74](\d{1,2})/);
-    if (m2) ym = m2[1] + '-' + pad(parseInt(m2[2]));
-    else {
-      resultEl.innerHTML = '<div style="color:var(--rd);font-size:12px;padding:10px">\u274c \u5e74\u6708\u304c\u7279\u5b9a\u3067\u304d\u307e\u305b\u3093\u3002</div>';
-      return;
     }
   }
 

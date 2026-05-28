@@ -39,9 +39,9 @@ body{font-family:var(--fn);background:var(--bg);color:var(--txt);min-height:100v
 .sl{font-size:11px;color:var(--txt3);font-family:var(--mo)}
 .tb-btns{display:flex;gap:6px}
 .hbg{display:none;background:none;border:1px solid var(--bdr);border-radius:var(--rs);padding:5px 9px;cursor:pointer;font-size:16px;color:var(--txt)}
-.ab{display:flex;margin-top:var(--th);height:calc(100vh - var(--th))}
-.sb{width:var(--sw);flex-shrink:0;background:var(--sur);border-right:1px solid var(--bdr);display:flex;flex-direction:column;overflow:hidden;transition:transform .25s}
-.sb.hm{transform:translateX(-100%)}
+.ab{display:flex;margin-top:var(--th);height:calc(100vh - var(--th));overflow:hidden}
+.sb{width:var(--sw);min-width:var(--sw);flex-shrink:0;background:var(--sur);border-right:1px solid var(--bdr);display:flex;flex-direction:column;overflow:hidden;transition:width .25s,min-width .25s,opacity .2s}
+.sb.hm{width:0!important;min-width:0!important;opacity:0;pointer-events:none}
 .stabs{display:flex;border-bottom:1px solid var(--bdr);flex-shrink:0}
 .stab{flex:1;padding:8px 0;font-size:10px;font-weight:700;text-align:center;cursor:pointer;color:var(--txt2);border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
 .stab.on{color:var(--ac);border-bottom-color:var(--ac)}
@@ -368,9 +368,37 @@ hr{border:none;border-top:1px solid var(--bdr);margin:20px 0}
 .dc-cb-item:hover{border-color:var(--ac);color:var(--ac)}
 .dc-cb-item.checked{background:var(--ac-bg);border-color:var(--ac);color:var(--ac);font-weight:700}
 .dc-cb-item input{width:13px;height:13px;accent-color:var(--ac);cursor:pointer}
+
+/* ===== 表示名変更モーダル ===== */
+#modal-name{position:fixed;inset:0;background:rgba(30,29,26,.72);z-index:3000;display:flex;align-items:center;justify-content:center}
+#modal-name.hd{display:none}
+.name-box{background:var(--sur);border-radius:14px;padding:28px 26px;width:320px;box-shadow:0 8px 36px rgba(0,0,0,.2)}
+.name-box h3{font-size:15px;font-weight:800;margin-bottom:6px;color:var(--txt)}
+.name-box p{font-size:12px;color:var(--txt3);margin-bottom:14px;line-height:1.6}
+.name-box input{width:100%;border:1.5px solid var(--bdr);border-radius:var(--rs);padding:9px 12px;font-size:14px;font-family:var(--fn);outline:none;color:var(--txt);background:var(--sur);margin-bottom:10px}
+.name-box input:focus{border-color:var(--ac);background:var(--ac-bg)}
+.name-err{color:var(--rd);font-size:11px;margin-bottom:8px;min-height:14px}
+.name-btns{display:flex;gap:8px}
+/* バッジをクリック可能に */
+.uc-name{cursor:pointer!important}
+.uc-name:hover{opacity:.8}
 </style>
 </head>
 <body>
+<!-- ===== 表示名変更モーダル ===== -->
+<div id="modal-name" class="hd">
+  <div class="name-box">
+    <h3>✏️ 表示名の変更</h3>
+    <p>申し送りや操作ログに表示される名前を設定します。<br>変更後は次回投稿から反映されます。</p>
+    <input type="text" id="name-input" placeholder="例：松本 美紀" maxlength="20">
+    <div class="name-err" id="name-err"></div>
+    <div class="name-btns">
+      <button class="btn btn-g" style="flex:1" onclick="closeNameModal()">キャンセル</button>
+      <button class="btn btn-p" style="flex:1" onclick="saveDisplayName()">保存</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== LOGIN OVERLAY ===== -->
 <!-- ===== SIDE PEEK ===== -->
 <div class="sp-overlay" id="sp-overlay" onclick="closeSP()"></div>
@@ -422,7 +450,7 @@ hr{border:none;border-top:1px solid var(--bdr);margin:20px 0}
   </div>
   <div class="sd" id="sync-dot"></div>
   <span class="sl">ローカル保存</span>
-  <div id="uc-label" class="uc-name" style="display:none"></div>
+  <div id="uc-label" class="uc-name" style="display:none" onclick="openNameModal()" title="クリックして表示名を変更"></div>
   <button class="btn-logout" id="btn-logout" style="display:none" onclick="doLogout()">ログアウト</button>
 </div>
 
@@ -437,6 +465,9 @@ hr{border:none;border-top:1px solid var(--bdr);margin:20px 0}
       <div class="stab"     id="tab-lock"   onclick="swTab('lock')"   style="display:none">🔒 ロック</div>
       <div class="stab"     id="tab-logs"   onclick="swTab('logs')"   style="display:none">📋 ログ</div>
       <div class="stab"     id="tab-spec"   onclick="swTab('spec')"   style="display:none">📖 仕様書</div>
+      <div class="stab"     id="tab-manual" onclick="swTab('manual')" style="display:none">📘 マニュアル</div>
+      <div class="stab"     id="tab-adminm" onclick="swTab('adminm')" style="display:none">🔑 管理者設定</div>
+      <div class="stab"     id="tab-dev"    onclick="swTab('dev')"    style="display:none">🔧 引き継ぎ</div>
     </div>
 
     <!-- 予定タブ -->
@@ -573,7 +604,6 @@ hr{border:none;border-top:1px solid var(--bdr);margin:20px 0}
         </div>
       </div>
     </div>
-  </div>
 
     <!-- ログパネル -->
     <div id="pane-logs" style="display:none;flex-direction:column;flex:1;overflow:hidden">
@@ -591,12 +621,36 @@ hr{border:none;border-top:1px solid var(--bdr);margin:20px 0}
     <!-- 仕様書パネル -->
     <div id="pane-spec" style="display:none;flex-direction:column;flex:1;overflow:hidden">
       <div class="sp" style="padding-bottom:40px">
-        <div class="pt" style="margin-bottom:12px">📖 システム仕様書・マニュアル</div>
+        <div class="pt" style="margin-bottom:12px">📖 システム仕様書</div>
         <div id="spec-body"></div>
       </div>
     </div>
 
-  </div>
+    <!-- マニュアルパネル -->
+    <div id="pane-manual" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+      <div class="sp" style="padding-bottom:40px">
+        <div class="pt" style="margin-bottom:12px">📘 操作マニュアル</div>
+        <div id="manual-body"></div>
+      </div>
+    </div>
+
+    <!-- 管理者設定パネル -->
+    <div id="pane-adminm" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+      <div class="sp" style="padding-bottom:40px">
+        <div class="pt" style="margin-bottom:12px">🔑 管理者設定マニュアル</div>
+        <div id="adminm-body"></div>
+      </div>
+    </div>
+
+    <!-- 引き継ぎ資料パネル -->
+    <div id="pane-dev" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+      <div class="sp" style="padding-bottom:40px">
+        <div class="pt" style="margin-bottom:12px">🔧 引き継ぎ資料（開発者向け）</div>
+        <div id="dev-body"></div>
+      </div>
+    </div>
+
+  </div><!-- /sb -->
 
   <!-- 担当表パネル -->
   <div id="pane-assign" style="display:none;flex:1;overflow-y:auto">
@@ -736,7 +790,7 @@ function init() {
     uc.className = 'uc-name admin';
     uc.style.display = '';
     document.getElementById('btn-logout').style.display = '';
-    ['staff','master','lock','logs','spec'].forEach(function(id){
+    ['staff','master','lock','logs','spec','manual','adminm','dev'].forEach(function(id){
       var el = document.getElementById('tab-'+id); if(el) el.style.display='';
     });
     setSyncLbl('ローカル保存');
@@ -840,6 +894,10 @@ function fbInit() {
         if(logsTab) logsTab.style.display = isAdmin ? '' : 'none';
         var specTab = document.getElementById('tab-spec');
         if(specTab) specTab.style.display = isAdmin ? '' : 'none';
+        ['manual','adminm','dev'].forEach(function(id){
+          var el=document.getElementById('tab-'+id);
+          if(el) el.style.display = isAdmin ? '' : 'none';
+        });
         /* データ読み込み開始 */
         fbDB.ref('/data').on('value', function(snap2) {
           var d = snap2.val() || {};
@@ -1089,6 +1147,58 @@ document.addEventListener('keydown', function(e){
   if(e.key==='Escape' && document.getElementById('sp-panel').classList.contains('open')) closeSP();
 });
 
+/* ===== 表示名変更 ===== */
+function openNameModal() {
+  if (!currentUser || currentUser.uid === 'preview') return;
+  var input = document.getElementById('name-input');
+  var errEl = document.getElementById('name-err');
+  input.value = currentUser.displayName || '';
+  errEl.textContent = '';
+  document.getElementById('modal-name').classList.remove('hd');
+  setTimeout(function(){ input.focus(); input.select(); }, 80);
+}
+function closeNameModal() {
+  document.getElementById('modal-name').classList.add('hd');
+}
+function saveDisplayName() {
+  var input = document.getElementById('name-input');
+  var errEl = document.getElementById('name-err');
+  var name = input.value.trim();
+  if (!name) { errEl.textContent = '表示名を入力してください'; return; }
+  if (name.length > 20) { errEl.textContent = '20文字以内で入力してください'; return; }
+  if (!FB_ON || !firebase.auth().currentUser) {
+    /* ローカルモード：currentUserだけ更新 */
+    currentUser.displayName = name;
+    updateUcLabel();
+    closeNameModal();
+    return;
+  }
+  var btn = document.querySelector('#modal-name .btn-p');
+  btn.disabled = true; btn.textContent = '保存中…';
+  firebase.auth().currentUser.updateProfile({ displayName: name })
+    .then(function() {
+      currentUser.displayName = name;
+      updateUcLabel();
+      closeNameModal();
+      writeLog('表示名変更', name);
+    })
+    .catch(function(err) {
+      errEl.textContent = '保存できませんでした：' + err.message;
+    })
+    .finally(function() {
+      btn.disabled = false; btn.textContent = '保存';
+    });
+}
+function updateUcLabel() {
+  var uc = document.getElementById('uc-label');
+  if (!uc || !currentUser) return;
+  uc.textContent = (currentUser.isAdmin ? '👑 ' : '👤 ') + currentUser.displayName;
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeNameModal();
+  if (e.key === 'Enter' && !document.getElementById('modal-name').classList.contains('hd')) saveDisplayName();
+});
+
 function doLogout() {
   if (!confirm('ログアウトしますか？')) return;
   firebase.auth().signOut();
@@ -1252,7 +1362,7 @@ function renderSpec() {
   S += '<div class="spec-h2">Firebase セキュリティルール（Realtime Database）</div>';
   S += '<div class="spec-box" style="font-family:monospace;white-space:pre">{\n  "rules": {\n    ".read": "auth != null",\n    ".write": "auth != null"\n  }\n}</div>';
   S += '<div class="spec-h2">Firebase Storage セキュリティルール</div>';
-  S += '<div class="spec-box" style="font-family:monospace;white-space:pre">rules_version = \'2\';\nservice firebase.storage {\n  match /b/{bucket}/o {\n    match /{allPaths=**} {\n      allow read, write: if request.auth != null;\n    }\n  }\n}</div>';
+  S += '<div class="spec-box" style="font-family:monospace;white-space:pre">rules_version = &#39;2&#39;;\nservice firebase.storage {\n  match /b/{bucket}/o {\n    match /{allPaths=**} {\n      allow read, write: if request.auth != null;\n    }\n  }\n}</div>';
 
   // 9. バージョンアップ手順
   S += '<div class="spec-h1">9. バージョンアップ手順</div>';
@@ -1267,7 +1377,364 @@ function renderSpec() {
   // 10. プレビューモード
   S += '<div class="spec-h1">10. プレビューモード</div>';
   S += '<div class="spec-p">Firebase未接続でもURLに <code>?preview=1</code> を付けると管理者としてローカル保存モードで動作確認できます。</div>';
-  S += '<div class="spec-box">例：file:///Users/xxx/Downloads/index.html?preview=1</div>';
+  S += '<div class="spec-box">例（ローカルファイル）：index.html をブラウザで開いた後、URLの末尾に ?preview=1 を追加</div>';
+
+  el.innerHTML = S;
+}
+
+/* ===== 操作マニュアル ===== */
+function renderManual() {
+  var el = document.getElementById('manual-body');
+  if (!el || el.innerHTML) return;
+
+  var SS = '<style>.m-h1{font-size:16px;font-weight:900;color:var(--ac);border-bottom:3px solid var(--ac);padding-bottom:5px;margin:18px 0 10px}.m-h2{font-size:13px;font-weight:800;margin:14px 0 5px;padding:3px 0 3px 9px;border-left:4px solid var(--ac);color:var(--txt)}.m-p{font-size:12px;color:var(--txt);line-height:1.9;margin:0 0 7px}.m-step{display:flex;align-items:flex-start;gap:8px;margin:6px 0;font-size:12px}.m-num{background:var(--ac);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px}.m-tip{background:var(--gr-bg);border:1px solid #a7d9d0;border-radius:6px;padding:7px 11px;margin:6px 0;font-size:12px}.m-warn{background:var(--or-bg);border:1px solid var(--or);border-radius:6px;padding:7px 11px;margin:6px 0;font-size:12px}.m-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px}.m-tbl th{background:var(--ac);color:#fff;padding:5px 8px;text-align:left}.m-tbl td{padding:5px 8px;border:1px solid var(--bdr)}.m-tbl tr:nth-child(even) td{background:var(--sur2)}.m-tag{display:inline-block;padding:1px 6px;border-radius:10px;font-size:10px;font-weight:700;background:var(--ac-bg);color:var(--ac);border:1px solid var(--ac)}</style>';
+
+  var S = SS;
+
+  S += '<div class="m-p" style="background:var(--sur2);border-radius:6px;padding:8px 12px">このマニュアルはCE部門のスタッフ全員が連絡表アプリを使いこなすための手順書です。</div>';
+
+  // 1. はじめに
+  S += '<div class="m-h1">1. アプリを開く・ログインする</div>';
+  S += '<div class="m-h2">アクセス方法</div>';
+  S += '<div class="m-p">ブラウザのブックマークまたは共有されたURLを開いてください。ログイン画面が表示されます。</div>';
+  S += '<div class="m-step"><div class="m-num">1</div><div>メールアドレスとパスワードを入力してください。</div></div>';
+  S += '<div class="m-step"><div class="m-num">2</div><div>「ログイン」ボタンをクリック、またはEnterキーを押します。</div></div>';
+  S += '<div class="m-step"><div class="m-num">3</div><div>右上にアカウント名が表示されればログイン完了です。<br>　👑 金色バッジ = 管理者　　👤 青色バッジ = 一般ユーザー</div></div>';
+  S += '<div class="m-tip">💡 ログインに失敗する場合は、担当の管理者にパスワードのリセットを依頼してください。</div>';
+  S += '<div class="m-h2">ログアウト</div>';
+  S += '<div class="m-p">右上の「ログアウト」ボタンをクリックします。共有のPCを使う場合は必ずログアウトしてください。</div>';
+
+  // 2. 画面の見方
+  S += '<div class="m-h1">2. 画面の見方</div>';
+  S += '<table class="m-tbl"><tr><th>エリア</th><th>役割</th></tr>';
+  S += '<tr><td>左サイドバー</td><td>タブ切り替え・カレンダー・設定</td></tr>';
+  S += '<tr><td>メインエリア（右）</td><td>選択した日の連絡表</td></tr>';
+  S += '<tr><td>右上のバッジ</td><td>ログイン中のアカウント名と権限</td></tr>';
+  S += '<tr><td>ヘッダー右端</td><td>同期状態（同期済 / ローカル保存 / 接続中…）</td></tr>';
+  S += '</table>';
+  S += '<div class="m-h2">カレンダーのドット</div>';
+  S += '<div class="m-p">🔴 赤ドット＝連絡表あり・未完了　　🔵 青ドット＝チェックリスト100%完了</div>';
+
+  // 3. 連絡表を開く
+  S += '<div class="m-h1">3. 連絡表を開く・作成する</div>';
+  S += '<div class="m-step"><div class="m-num">1</div><div>左のカレンダーから対象の日付をクリックします。</div></div>';
+  S += '<div class="m-step"><div class="m-num">2</div><div>連絡表がない日は「＋ 1日追加」ボタン、または月初に「📅 1ヶ月生成」で一括作成できます。</div></div>';
+  S += '<div class="m-tip">💡 1ヶ月生成はヘッダーの「📅 1ヶ月生成」ボタン。月を選んで「生成する」をクリック。</div>';
+
+  // 4. 当日勤務者一覧
+  S += '<div class="m-h1">4. 当日勤務者一覧と担当割り当て</div>';
+  S += '<div class="m-h2">当日勤務者一覧（プール）の使い方</div>';
+  S += '<div class="m-p">勤務表をインポートするとCE勤務・OCが自動で表示されます。</div>';
+  S += '<div class="m-step"><div class="m-num">1</div><div><strong>ドラッグ＆ドロップ</strong>：名前カードを担当枠（OPE担当・病棟外回りなど）にドラッグして離します。</div></div>';
+  S += '<div class="m-step"><div class="m-num">2</div><div><strong>タップ/クリック</strong>：名前カードをクリックすると空いている担当枠に自動入力されます。</div></div>';
+  S += '<div class="m-step"><div class="m-num">3</div><div>割り当て済みの人は一覧から消えます。全員割り当て完了でメッセージが表示されます。</div></div>';
+  S += '<div class="m-h2">担当枠の一覧</div>';
+  S += '<table class="m-tbl"><tr><th>枠</th><th>特記事項</th></tr>';
+  S += '<tr><td>🔪 OPE担当</td><td></td></tr>';
+  S += '<tr><td>🩺 OPEサブ</td><td></td></tr>';
+  S += '<tr><td>🫀 カテ担当</td><td></td></tr>';
+  S += '<tr><td>🏥 病棟外回り</td><td>HDプライミング・PSG取り外しのチェックボックスあり</td></tr>';
+  S += '<tr><td>⚙️ 機器管理</td><td>同上</td></tr>';
+  S += '<tr><td>💉 フリー</td><td>役割を「フリー / PSG解析 / 自由記述」から選択可。同上チェックボックスあり</td></tr>';
+  S += '</table>';
+  S += '<div class="m-p">各枠にPHS番号（プルダウン）・備考欄があります。プルダウンで選択、備考は直接入力してください。</div>';
+
+  // 5. OC担当
+  S += '<div class="m-h1">5. OC（オンコール）担当</div>';
+  S += '<div class="m-p">勤務表インポート時にOCフラグがある人が自動でセットされます。変更する場合は担当者プルダウンから選択してください。備考欄に補足事項を記入できます。</div>';
+
+  // 6. 当日業務内容
+  S += '<div class="m-h1">6. 当日業務内容の入力</div>';
+  S += '<div class="m-h2">🔪 オペ</div>';
+  S += '<div class="m-step"><div class="m-num">1</div><div>術式プルダウンから選択（またはプルダウンで「自由記述…」を選んでテキスト入力）</div></div>';
+  S += '<div class="m-step"><div class="m-num">2</div><div>入室時間を右側のプルダウンから選択（8:00〜16:45 15分刻み / AMOC / PMOC / 自由記述）</div></div>';
+  S += '<div class="m-step"><div class="m-num">3</div><div>「＋ 術式を追加」で行を増やせます（件数が多い日も対応）</div></div>';
+  S += '<div class="m-p">備考欄にその他事項を記入できます。</div>';
+  S += '<div class="m-h2">🫀 カテ</div>';
+  S += '<div class="m-step"><div class="m-num">1</div><div>左端の番号プルダウンで治療順を選択（1〜10）</div></div>';
+  S += '<div class="m-step"><div class="m-num">2</div><div>種別をプルダウンから選択（またはプルダウンで「自由記述…」を選んでテキスト入力）</div></div>';
+  S += '<div class="m-step"><div class="m-num">3</div><div>「＋ 種別を追加」で行を増やせます</div></div>';
+  S += '<div class="m-h2">🌙 PSG（睡眠検査）</div>';
+  S += '<div class="m-p">装着欄に号室などを入力し、付箋を貼り付けたら「付箋入力済」チェックボックスをオンにします。</div>';
+  S += '<div class="m-warn">⚠️ 装着欄に入力があり10時を過ぎても「付箋入力済」がチェックされていない場合、アラートが表示され入力欄が赤くなります。忘れずにチェックしてください。</div>';
+
+  // 7. チェックリスト
+  S += '<div class="m-h1">7. 業務チェックリスト</div>';
+  S += '<div class="m-p">その日の業務が完了したらチェックします。行全体をクリックするか、チェックボックスをクリックしてください。</div>';
+  S += '<div class="m-p">全項目チェックが完了するとカレンダーに🔵青ドットが表示されます。</div>';
+  S += '<div class="m-h2">業務マニュアルの参照</div>';
+  S += '<div class="m-step"><div class="m-num">1</div><div>各業務行の右端にある「···」ボタンをクリックします。</div></div>';
+  S += '<div class="m-step"><div class="m-num">2</div><div>右からパネルがスライドして業務のマニュアルが表示されます。</div></div>';
+  S += '<div class="m-step"><div class="m-num">3</div><div>「✏️ 編集」ボタンでマニュアルを書き込めます。画像・動画も添付可能です。</div></div>';
+  S += '<div class="m-step"><div class="m-num">4</div><div>「保存」をクリックして完了。Escキーまたは背景クリックで閉じます。</div></div>';
+  S += '<div class="m-tip">💡 マニュアルが登録済みの業務は「···」ボタンが青く表示されます。</div>';
+
+  // 8. 申し送り
+  S += '<div class="m-h1">8. 業務連絡・申し送り</div>';
+  S += '<div class="m-h2">投稿する</div>';
+  S += '<div class="m-step"><div class="m-num">1</div><div>テキスト入力欄に申し送り内容を入力します。</div></div>';
+  S += '<div class="m-step"><div class="m-num">2</div><div>「📎 画像/動画」ボタンで画像や動画を添付できます。複数選択可。</div></div>';
+  S += '<div class="m-step"><div class="m-num">3</div><div>「送信」ボタンをクリック、またはCtrl+Enter（Mac：Command+Enter）で送信します。</div></div>';
+  S += '<div class="m-p">投稿には自分の名前と日時が自動的に記録されます。</div>';
+  S += '<div class="m-h2">削除する</div>';
+  S += '<div class="m-p">自分の投稿は右上の「✕」ボタンで削除できます。管理者は全員の投稿を削除できます。</div>';
+  S += '<div class="m-tip">💡 画像はアップロード時に自動で圧縮されます。動画は50MBまで対応しています。</div>';
+
+  // 9. 勤務表インポート
+  S += '<div class="m-h1">9. 勤務表のインポート（Excelファイル）</div>';
+  S += '<div class="m-step"><div class="m-num">1</div><div>左サイドバーの「👥 スタッフ」タブをクリックします（管理者のみ）。</div></div>';
+  S += '<div class="m-step"><div class="m-num">2</div><div>「勤務表を入力する」ボタンをクリックします。</div></div>';
+  S += '<div class="m-step"><div class="m-num">3</div><div>毎月使っているExcelファイル（.xlsxまたは.xlsm）をドラッグ＆ドロップまたは選択します。</div></div>';
+  S += '<div class="m-step"><div class="m-num">4</div><div>読み込み結果（CE・OC・イベント件数）を確認します。サマリーで最初の7日分が確認できます。</div></div>';
+  S += '<div class="m-step"><div class="m-num">5</div><div>「この内容で保存する」をクリックして完了です。</div></div>';
+  S += '<div class="m-tip">💡 保存後、各日の連絡表にCE勤務者・OC担当が自動で反映されます。OC担当は自動でOC担当欄にセットされます。</div>';
+  S += '<div class="m-warn">⚠️ Excelは最後に保存された状態のシートが読み込まれます。対象月のシートを開いた状態で保存してからアップロードしてください。</div>';
+
+  // 10. 担当表
+  S += '<div class="m-h1">10. 担当表を見る・印刷する</div>';
+  S += '<div class="m-p">「📊 担当表」タブをクリックすると、月ごとの担当一覧が縦:日付・横:スタッフで表示されます。</div>';
+  S += '<div class="m-p">「🖨️ 印刷」ボタンで印刷ダイアログが開きます。A4横向きで印刷することを推奨します。</div>';
+
+  // 11. よくあるQ&A
+  S += '<div class="m-h1">11. よくある質問</div>';
+  S += '<table class="m-tbl"><tr><th>質問</th><th>回答</th></tr>';
+  [['プールに名前が表示されない','勤務表のインポートが完了しているか確認してください。「スタッフ」タブ→「勤務表を入力する」から行います。'],
+   ['チェックリストが操作できない','管理者がロックを設定している可能性があります。管理者に確認してください。'],
+   ['申し送りが投稿できない','同上。またはログインしていない場合はログインが必要です。'],
+   ['同期済と表示されない','インターネット接続を確認してください。「ローカル保存」と表示されている場合はFirebaseへの接続ができていません。'],
+   ['PSGアラートが出る','装着欄に号室等を入力後、「付箋入力済」チェックをオンにしてください。'],
+   ['画像が添付できない','対応形式（jpg・png・gif・mp4等）であるか確認してください。動画は50MB以下が必要です。'],
+  ].forEach(function(r){S+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';});
+  S += '</table>';
+
+  el.innerHTML = S;
+}
+
+/* ===== 管理者設定マニュアル ===== */
+function renderAdminManual() {
+  var el = document.getElementById('adminm-body');
+  if (!el || el.innerHTML) return;
+  var SS = '<style>.a-h1{font-size:16px;font-weight:900;color:#b45309;border-bottom:3px solid #b45309;padding-bottom:5px;margin:18px 0 10px}.a-h2{font-size:13px;font-weight:800;margin:14px 0 5px;padding:3px 0 3px 9px;border-left:4px solid #b45309;color:var(--txt)}.a-p{font-size:12px;color:var(--txt);line-height:1.9;margin:0 0 7px}.a-step{display:flex;align-items:flex-start;gap:8px;margin:6px 0;font-size:12px}.a-num{background:#b45309;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px}.a-ok{background:#f0fdf4;border:1px solid #22c55e;border-radius:6px;padding:7px 11px;margin:6px 0;font-size:12px}.a-warn{background:#fffbeb;border:1px solid #f59e0b;border-radius:6px;padding:7px 11px;margin:6px 0;font-size:12px}.a-err{background:#fdecea;border:1px solid #c0392b;border-radius:6px;padding:7px 11px;margin:6px 0;font-size:12px}.a-code{background:#1e1e1e;color:#d4d4d4;border-radius:6px;padding:10px 14px;font-size:11px;font-family:monospace;line-height:1.8;margin:6px 0;white-space:pre}.a-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px}.a-tbl th{background:#b45309;color:#fff;padding:5px 8px;text-align:left}.a-tbl td{padding:5px 8px;border:1px solid var(--bdr)}.a-tbl tr:nth-child(even) td{background:var(--sur2)}</style>';
+  var S = SS;
+  S += '<div class="a-p" style="background:var(--gd-bg);border:1px solid var(--gd-bdr);border-radius:6px;padding:8px 12px">このページは管理者（CE部門責任者）向けのFirebase設定・アカウント管理の手順書です。</div>';
+
+  // 第1章: アカウントの種類
+  S += '<div class="a-h1">1. アカウントの種類と権限</div>';
+  S += '<table class="a-tbl"><tr><th>機能</th><th>👑 管理者</th><th>👤 一般ユーザー</th></tr>';
+  [['連絡表の閲覧・担当割り当て','✅','✅'],['チェックリスト・申し送り','✅','✅（ロック時不可）'],
+   ['申し送り削除','全員分','自分のみ'],['連絡表の生成・削除','✅','❌'],
+   ['スタッフ・業務マスタ編集','✅','❌'],['ロック設定変更','✅','❌'],
+   ['操作ログ・仕様書・マニュアル閲覧','✅','❌'],
+  ].forEach(function(r){S+='<tr><td>'+r[0]+'</td><td style="text-align:center">'+r[1]+'</td><td style="text-align:center">'+r[2]+'</td></tr>';});
+  S += '</table>';
+  S += '<div class="a-p">管理者の判定：Firebase Realtime Database の <code>/admins/{uid}: true</code> があるか否かで判定します。</div>';
+
+  // 第2章: Firebaseのセキュリティルール設定
+  S += '<div class="a-h1">2. Firebaseセキュリティルール設定（初回必須）</div>';
+  S += '<div class="a-h2">Realtime Database のルール</div>';
+  S += '<div class="a-step"><div class="a-num">1</div><div>Firebase Console → Realtime Database → 「ルール」タブ</div></div>';
+  S += '<div class="a-step"><div class="a-num">2</div><div>以下に書き換えて「公開」をクリック</div></div>';
+  S += '<div class="a-code">{\n  "rules": {\n    ".read": "auth != null",\n    ".write": "auth != null"\n  }\n}</div>';
+  S += '<div class="a-h2">Storage のルール</div>';
+  S += '<div class="a-step"><div class="a-num">1</div><div>Firebase Console → Storage → 「ルール」タブ</div></div>';
+  S += '<div class="a-step"><div class="a-num">2</div><div>以下に書き換えて「公開」をクリック</div></div>';
+  S += '<div class="a-code">rules_version = \'2\';\nservice firebase.storage {\n  match /b/{bucket}/o {\n    match /{allPaths=**} {\n      allow read, write: if request.auth != null;\n    }\n  }\n}</div>';
+
+  // 第3章: 管理者アカウント作成
+  S += '<div class="a-h1">3. 最初の管理者アカウントを作成する</div>';
+  S += '<div class="a-step"><div class="a-num">1</div><div><strong>Firebase Console → Authentication → Users → 「ユーザーを追加」</strong></div></div>';
+  S += '<div class="a-step"><div class="a-num">2</div><div>メールアドレスとパスワードを入力 → 「ユーザーを追加」をクリック<br>パスワードは8文字以上・英数字記号混合を強く推奨（例：CE-Bunkain@2026）</div></div>';
+  S += '<div class="a-step"><div class="a-num">3</div><div>ユーザー一覧に表示された <strong>「UID」列をクリックしてコピー</strong></div></div>';
+  S += '<div class="a-step"><div class="a-num">4</div><div>Firebase Console → Realtime Database → データ → 「+」ボタン<br>キー：<strong>admins</strong>　値：（空欄）→「追加」</div></div>';
+  S += '<div class="a-step"><div class="a-num">5</div><div>追加された「admins」の「+」をクリック<br>キー：<strong>（コピーしたUID）</strong>　値：<strong>true</strong> →「追加」</div></div>';
+  S += '<div class="a-ok">✅ 設定完了。ログインすると👑管理者バッジが表示されます。</div>';
+
+  // 第4章: 一般ユーザー登録
+  S += '<div class="a-h1">4. 一般ユーザーを登録する</div>';
+  S += '<div class="a-step"><div class="a-num">1</div><div>Firebase Console → Authentication → Users → 「ユーザーを追加」</div></div>';
+  S += '<div class="a-step"><div class="a-num">2</div><div>スタッフのメールアドレスと初期パスワードを入力 → 「ユーザーを追加」</div></div>';
+  S += '<div class="a-step"><div class="a-num">3</div><div>スタッフに登録したメールアドレスとパスワードを伝え、ログインしてもらいます。<br>ログイン後、画面右上のアカウントバッジ（👤と名前が表示されている部分）をクリックすると<br>表示名変更ダイアログが開くので、氏名を入力して「保存」してもらってください。<br>※申し送りや操作ログにこの名前が記録されます。</div></div>';
+  S += '<div class="a-step"><div class="a-num">4</div><div>スタッフに<strong>メールアドレスと初期パスワードを直接伝えてください</strong><br>LINEで送る場合はパスワードのみ別の方法で伝えることを推奨します。</div></div>';
+  S += '<div class="a-warn">⚠ 退職・異動したスタッフはAuthentication画面で「無効化」または「削除」してください。</div>';
+
+  // 第5章: 管理者権限の付与・取り消し
+  S += '<div class="a-h1">5. 管理者権限の付与・取り消し</div>';
+  S += '<div class="a-h2">管理者権限を付与する</div>';
+  S += '<div class="a-step"><div class="a-num">1</div><div>Authentication → Users → 対象スタッフのUIDをコピー</div></div>';
+  S += '<div class="a-step"><div class="a-num">2</div><div>Realtime Database → データ → admins の「+」<br>キー：（コピーしたUID）　値：true →「追加」</div></div>';
+  S += '<div class="a-ok">✅ 次回ログイン時から管理者として使えるようになります。</div>';
+  S += '<div class="a-h2">管理者権限を取り消す</div>';
+  S += '<div class="a-p">Realtime Database → データ → admins → 該当UIDの行にカーソルを合わせ「×」ボタンをクリック。次回ログイン時から一般ユーザーになります。</div>';
+
+  // 第6章: パスワード管理
+  S += '<div class="a-h1">6. パスワード管理</div>';
+  S += '<table class="a-tbl"><tr><th>操作</th><th>手順</th></tr>';
+  [['パスワードリセットメールを送る','Authentication → 対象ユーザーの「：」→「パスワードリセットメールを送信」'],
+   ['パスワードを直接変更する','Authentication → 「：」→「パスワードの変更」→ 新しいパスワードを入力 → 保存'],
+   ['アカウントを無効化する（退職等）','「：」→「アカウントを無効にする」'],
+   ['アカウントを完全削除する','「：」→「削除」'],
+  ].forEach(function(r){S+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';});
+  S += '</table>';
+
+  // 第7章: ロック設定
+  S += '<div class="a-h1">7. ロック設定</div>';
+  S += '<div class="a-p">「🔒 ロック」タブで各機能を一般ユーザーから制限できます。管理者には影響しません。</div>';
+  S += '<table class="a-tbl"><tr><th>設定項目</th><th>ロック中の動作</th></tr>';
+  [['担当割り当て','一般ユーザーが変更できなくなる'],['PHS番号の変更','同上'],
+   ['業務内容（オペ/カテ等）','一般ユーザーが編集できなくなる'],
+   ['共通業務マスタ / 曜日別業務マスタ','同上'],['スタッフマスタ','同上'],
+   ['チェックリスト操作','一般ユーザーがチェックできなくなる'],
+   ['業務連絡・申し送り','一般ユーザーが投稿できなくなる'],
+   ['連絡表の生成・削除','一般ユーザーが操作できなくなる'],
+   ['PHS番号欄の表示（ON/OFF）','OFFにすると全員のカードからPHS番号欄が消える'],
+  ].forEach(function(r){S+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';});
+  S += '</table>';
+
+  // 第8章: 自動削除
+  S += '<div class="a-h1">8. 自動削除設定（データ容量管理）</div>';
+  S += '<div class="a-p">「🔒 ロック」タブ下部の「🗑 データ自動削除設定」で設定します。</div>';
+  S += '<table class="a-tbl"><tr><th>設定項目</th><th>推奨値</th></tr>';
+  [['自動削除のON/OFF','ON を推奨'],['保存期間','1年以上前'],['実行タイミング','月1回']].forEach(function(r){S+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';});
+  S += '</table>';
+  S += '<div class="a-p">「今すぐ実行」ボタンで即時実行もできます。対象：連絡表ページ・申し送りメディア・ログ。</div>';
+
+  // 第9章: 容量確認
+  S += '<div class="a-h1">9. データ容量の確認方法</div>';
+  S += '<div class="a-step"><div class="a-num">DB</div><div>Firebase Console → Realtime Database → 「使用状況」タブ。500MB超えたら要注意。</div></div>';
+  S += '<div class="a-step"><div class="a-num">画像</div><div>Firebase Console → Storage → 「使用状況」タブ。3GB超えたら古いファイルを整理。</div></div>';
+  S += '<div class="a-warn">⚠ 無料枠：DB 1GB / Storage 5GB。画像1枚は圧縮後約200KB、動画は最大50MB/本。</div>';
+
+  // 第10章: トラブルシューティング
+  S += '<div class="a-h1">10. よくあるトラブルと対処法</div>';
+  S += '<table class="a-tbl"><tr><th>症状</th><th>対処法</th></tr>';
+  [['ログインできない','メールアドレス・パスワードを確認。Authentication画面でパスワードリセット。'],
+   ['「ローカル保存」のまま','index.htmlのFB_CFG設定（YOUR_が残っていないか）を確認。GitHubに最新版をアップロードしたか確認。'],
+   ['管理者バッジが出ない','Realtime Database → admins → UIDが正しく登録されているか確認。ページを再読み込み。'],
+   ['Excelが正しく読み込まれない','「勤務」シートを開いた状態で保存してアップロード。CE・OC列の形式を確認。'],
+   ['画像が表示されない','Firebase ConsoleでStorageのセキュリティルールが正しく設定されているか確認。'],
+   ['データが消えた','ロック → ログタブで「自動削除実行」の記録を確認。'],
+  ].forEach(function(r){S+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';});
+  S += '</table>';
+
+  el.innerHTML = S;
+}
+
+/* ===== 引き継ぎ資料（開発者向け） ===== */
+function renderDev() {
+  var el = document.getElementById('dev-body');
+  if (!el || el.innerHTML) return;
+
+  var SS = '<style>.d-h1{font-size:15px;font-weight:900;color:var(--ac);border-bottom:3px solid var(--ac);padding-bottom:5px;margin:18px 0 10px}.d-h2{font-size:13px;font-weight:800;margin:14px 0 5px;padding:3px 0 3px 9px;border-left:4px solid var(--ac);color:var(--txt)}.d-p{font-size:12px;color:var(--txt);line-height:1.8;margin:0 0 6px}.d-code{font-family:monospace;background:var(--sur2);border:1px solid var(--bdr);border-radius:4px;padding:2px 6px;font-size:11px}.d-pre{font-family:monospace;background:#1e1e1e;color:#d4d4d4;border-radius:6px;padding:10px 14px;font-size:11px;line-height:1.7;overflow-x:auto;margin:6px 0;white-space:pre}.d-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px}.d-tbl th{background:var(--ac);color:#fff;padding:5px 8px;text-align:left}.d-tbl td{padding:5px 8px;border:1px solid var(--bdr);vertical-align:top}.d-tbl tr:nth-child(even) td{background:var(--sur2)}.d-note{background:var(--or-bg);border:1px solid var(--or);border-radius:6px;padding:7px 11px;margin:6px 0;font-size:12px}.d-info{background:var(--ac-bg);border:1px solid var(--ac);border-radius:6px;padding:7px 11px;margin:6px 0;font-size:12px}</style>';
+
+  var S = SS;
+  S += '<div class="d-info">このページは別チャットへの引き継ぎ用です。index.htmlと一緒に新しいチャットに添付してください。</div>';
+
+  // 新しいチャットへの引き継ぎ方法
+  S += '<div class="d-h1">新しいチャットでの引き継ぎ方法</div>';
+  S += '<div class="d-pre">1. 新しいチャットを開く\n2. index.html を添付する\n3. 以下の内容を貼り付けて依頼する：\n\n「引き継ぎ資料の通りのアプリです。index.htmlを添付します。\n　〇〇を修正/追加してください」</div>';
+
+  // システム概要
+  S += '<div class="d-h1">システム概要</div>';
+  S += '<div class="d-p">臨床工学技士（CE）部門向けの日次連絡表Webアプリ。単一HTMLファイル完結。</div>';
+  S += '<table class="d-tbl"><tr><th>項目</th><th>内容</th></tr>';
+  [['ホスティング','GitHub Pages（無料）'],
+   ['DB','Firebase Realtime Database（/data/パス）・無料枠1GB'],
+   ['ストレージ','Firebase Storage（画像・動画）・無料枠5GB'],
+   ['認証','Firebase Authentication（メール+パスワード）'],
+   ['管理者判定','Firebase /admins/{uid}: true'],
+   ['ローカル保存','localStorage key: ce2（Firebase未接続時のフォールバック）'],
+   ['プレビューモード','URL末尾に ?preview=1 → 管理者モードでローカル動作'],
+  ].forEach(function(r){S+='<tr><td>'+r[0]+'</td><td><span class="d-code">'+r[1]+'</span></td></tr>';});
+  S += '</table>';
+
+  // データ構造
+  S += '<div class="d-h1">データ構造</div>';
+  S += '<div class="d-pre">' + [
+    'D = {',
+    '  pages: { YYYY-MM-DD: {',
+    '    duties:     {ope, ope_sub, cath, ward, device, cath_sub},',
+    '    phsNums:    {ope, ope_sub, ...},',
+    '    dutyNotes:  {ope, ...},',
+    '    dutyRoles:  {cath_sub: フリー },',
+    '    dutyChecks: {ward:{HDプライミング:true}},',
+    '    checks:     {0:true, 1:false, ...},',
+    '    memos:      [{uid, name, isAdmin, text,',
+    '                  media:[{type,name,url,storagePath,data}], ts}],',
+    '    ops: {',
+    '      ope_items:  [{sel, txt, time, timeTxt}],',
+    '      cath_items: [{sel, txt, order}],',
+    '      ope_note, cath_note, mw_n, mw_note,',
+    '      psg_on, psg_off, psg_rest, psg_fusen',
+    '    },',
+    '    ocData: {staff, note}',
+    '  }},',
+    '  stf, phs, dly, wd, lk, ope, cath,',
+    "  shift: {YYYY-MM: {氏名: {1:{shift,oc}}}},",
+    "  evts:  {YYYY-MM: {1:[イベント名]}},",
+    "  manual: {業務名: {text, media:[]}}",'}'
+  ].join('\n') + '</div>';
+
+  // DUTIES定義
+  S += '<div class="d-h1">DUTIES・ロック定義</div>';
+  S += '<div class="d-pre">var DUTIES = [\n  {id:\'ope\',     icon:\'🔪\', label:\'OPE担当\',  cls:\'dc-o\'},\n  {id:\'ope_sub\', icon:\'🩺\', label:\'OPEサブ\',  cls:\'dc-os\'},\n  {id:\'cath\',    icon:\'🫀\', label:\'カテ担当\', cls:\'dc-c\'},\n  {id:\'ward\',    icon:\'🏥\', label:\'病棟外回り\', cls:\'dc-w\',\n   checks:[\'HDプライミング\',\'PSG取り外し\']},\n  {id:\'device\',  icon:\'⚙\', label:\'機器管理\',  cls:\'dc-dv\',\n   checks:[\'HDプライミング\',\'PSG取り外し\']},\n  {id:\'cath_sub\',icon:\'💉\', label:\'フリー\',    cls:\'dc-cs\',\n   freeRole:true, checks:[\'HDプライミング\',\'PSG取り外し\']}\n];\nvar CATH_SUB_ROLES = [\'フリー\',\'PSG解析\',\'自由記述\'];</div>';
+  S += '<div class="d-note">⚠️ show_phsロックは逆ロジック：D.lk.show_phs===true で非表示。lk()関数の返り値と逆方向に注意。</div>';
+
+  // 主要関数
+  S += '<div class="d-h1">主要関数一覧</div>';
+  S += '<table class="d-tbl"><tr><th>関数</th><th>役割</th></tr>';
+  [['init()','初期化・loadD・fbInit呼び出し'],
+   ['fbInit()','Firebase Auth監視→ログイン時にDB同期開始'],
+   ['saveD()','Firebase(/data) or localStorage(ce2)に保存'],
+   ['renderPage(ds)','連絡表ページ全体描画（innerHTML後にbuildDG/OPS/CL）'],
+   ['buildDG(ds,dat,locked)','担当グリッド構築＋D&Dリスナー'],
+   ['buildOPS(ds,dat,locked)','オペ/カテ/6MW/PSGカード構築'],
+   ['buildItemList(...)','オペ/カテの複数行リスト（withTime/withOrderフラグ対応）'],
+   ['buildCL(ds,dat,wtl,all,locked)','チェックリスト構築'],
+   ['mkCk(ds,idx,task,dat,locked)','チェック1行（サイドピーク「···」ボタン付き）'],
+   ['parseShiftSheet(wb,fileName)','Excel→CE/OC/イベント抽出（sheet_to_json非使用）'],
+   ['doSaveSIM()','勤務表保存＋OC自動セット'],
+   ['togLk(id,v)','ロック設定変更（show_phsは逆ロジック）'],
+   ['openSP(task)','サイドピーク（業務マニュアル）を開く'],
+   ['compressImage(file,cb)','Canvas圧縮（1280px/JPEG80%）'],
+   ['uploadToStorage(path,dataUrl,cb)','Storage upload→URL返却（失敗時base64フォールバック）'],
+   ['checkAndDeleteOldData(force)','自動削除（localStorage設定値を参照）'],
+   ['writeLog(action,detail)','/logs/に操作記録'],
+   ['renderSpec()','仕様書描画（初回のみ）'],
+   ['renderManual()','マニュアル描画（初回のみ）'],
+   ['renderDev()','引き継ぎ資料描画（初回のみ）'],
+  ].forEach(function(r){S+='<tr><td><span class="d-code">'+r[0]+'</span></td><td>'+r[1]+'</td></tr>';});
+  S += '</table>';
+
+  // Excel仕様
+  S += '<div class="d-h1">Excelインポート仕様</div>';
+  S += '<div class="d-pre">// シート選択：ActiveTab → 「勤務」含む → 先頭\n// 直接読み：XLSX.utils.decode_range → grid[r][c] = ws[addr].v\n// 日付行：シリアル値10件以上・同一月のみ・重複日は最初の列\n// イベント行：日付行+2・偶数列→左隣日付に紐付け\n// CE：氏名行シフト列 === \'CE\'（完全一致）\n// OC：職員番号行シフト列 === \'OC\'（完全一致）\n// OC×は除外、保存時ocData.staffへ自動セット</div>';
+
+  // Firebase設定
+  S += '<div class="d-h1">Firebase設定</div>';
+  S += '<div class="d-pre">var FB_CFG = {\n  apiKey:            "YOUR_API_KEY",\n  authDomain:        "YOUR.firebaseapp.com",\n  databaseURL:       "https://YOUR-rtdb.firebaseio.com",\n  projectId:         "YOUR_ID",\n  storageBucket:     "YOUR.appspot.com",\n  messagingSenderId: "YOUR_ID",\n  appId:             "YOUR_APP_ID"\n};\n// FB_ON = !apiKey.includes("YOUR_") が true → Firebase有効\n// DB: /data/  ログ: /logs/  管理者: /admins/{uid}:true</div>';
+  S += '<div class="d-h2">セキュリティルール（DB）</div>';
+  S += '<div class="d-pre">{ "rules": { ".read": "auth != null", ".write": "auth != null" } }</div>';
+  S += '<div class="d-h2">セキュリティルール（Storage）</div>';
+  S += '<div class="d-pre">rules_version = &#39;2&#39;;\nservice firebase.storage {\n  match /b/{bucket}/o {\n    match /{allPaths=**} {\n      allow read, write: if request.auth != null;\n    }\n  }\n}</div>';
+
+  // バージョンアップ手順
+  S += '<div class="d-h1">バージョンアップ手順</div>';
+  S += '<div class="d-pre">1. 修正済み index.html を受け取る\n2. GitHub リポジトリ → index.html を選択\n3. 鉛筆アイコン（Edit）→ Upload files で上書き\n4. Commit changes → 数分でGitHub Pagesに反映\n\n※ Firebaseのデータは消えない\n※ データ構造を大きく変える場合は事前確認</div>';
+
+  // 注意事項
+  S += '<div class="d-h1">既知の仕様・注意事項</div>';
+  S += '<table class="d-tbl"><tr><th>事項</th><th>詳細</th></tr>';
+  [['Node.js構文チェック誤検知','renderPage内のh+=文字列にCSSのvar()カッコが多いためNode.jsのnew Function()が誤判定。ブラウザでは正常動作。'],
+   ['show_phs逆ロジック','D.lk.show_phs===true で非表示。togLk(id,v)でv=true(表示ON)→D.lk[id]=false をセット。'],
+   ['申し送り旧フィールド','memoフィールド（文字列）から memos配列に移行済み。後方互換のため混在する場合あり。'],
+   ['Storage未接続時','uploadToStorage失敗→base64フォールバック（LocalStorageに保存）。容量に注意。'],
+   ['renderPage未閉じ疑惑','波括弧の誤カウントはHTML文字列内のCSS変数カッコが原因。実際は正常に閉じている。'],
+  ].forEach(function(r){S+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';});
+  S += '</table>';
+
+  // デフォルトデータ
+  S += '<div class="d-h1">デフォルトデータ</div>';
+  S += '<div class="d-pre">スタッフ（20名）：松野 敏宏 / 西岡 靖隆 / 小泉 健太郎 / 比毛 稔\n　鈴木 幹生 / 菊池 淳 / 岡田 奈美 / 三島 裕介 / 川田 伸哉\n　塩野 公子 / 鈴木 舞 / 松本 美紀 / 秋谷 明日菜 / 青山 広樹\n　小西 彩 / 廣田 海斗 / 伊藤 英紀 / 西室 郁哉 / 水盛 陽子 / 谷 久明\nPHS：6030 / 6170 / 6160 / 6157\n共通業務：タブレット確認 / AED点検 / 呼吸器点検 / 手術記録入力\n　　　　　OPEミーティング / 週間オペ予定確認 / 翌日業務記載\nオペ術式：全麻（一般）/ 全麻（心臓）/ 局麻 / 脊麻 / 硬膜外\nカテ種別：CAG / PCI / EVT / アブレーション / ペースメーカー / ICD / TAVI / その他</div>';
 
   el.innerHTML = S;
 }
@@ -2928,7 +3395,7 @@ function printAt(){document.getElementById('ph').textContent='分院CE連絡表�
 
 /* ===== TABS / SIDEBAR ===== */
 function swTab(t) {
-  var tabs=['cal','assign','staff','master','lock','logs','spec'];
+  var tabs=['cal','assign','staff','master','lock','logs','spec','manual','adminm','dev'];
   for(var i=0;i<tabs.length;i++){
     var id=tabs[i];
     var tb=document.getElementById('tab-'+id); if(tb) tb.classList.toggle('on',id===t);
@@ -2945,8 +3412,17 @@ function swTab(t) {
   if(t==='logs'){loadLogs();}
   if(t==='lock') { renderLockList(); loadAutoDelSettings(); }
   if(t==='spec') { renderSpec(); }
+  if(t==='manual') { renderManual(); }
+  if(t==='adminm') { renderAdminManual(); }
+  if(t==='dev') { renderDev(); }
 }
-function togSB(){sbOpen=!sbOpen;document.getElementById('sb').classList.toggle('hm',!sbOpen);}
+function togSB(){
+  sbOpen=!sbOpen;
+  var sb=document.getElementById('sb');
+  var hbg=document.getElementById('hbg');
+  sb.classList.toggle('hm',!sbOpen);
+  if(hbg) hbg.textContent = sbOpen ? '☰' : '☰';
+}
 
 /* ===== UTILS ===== */
 function toDS(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}

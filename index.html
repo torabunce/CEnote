@@ -854,7 +854,7 @@ function loadD() {
 /* ===== FIREBASE =====
    ★ 下記7行をご自身のFirebase設定値に書き換えてください ★ */
 var FB_CFG = {
- apiKey: "AIzaSyA3-4YOQxnnlEXtMZXfoAtHUs_ZN3DtG6k",
+  apiKey: "AIzaSyA3-4YOQxnnlEXtMZXfoAtHUs_ZN3DtG6k",
   authDomain: "torabunce-ce814.firebaseapp.com",
   databaseURL: "https://torabunce-ce814-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "torabunce-ce814",
@@ -955,15 +955,27 @@ function doLogin() {
   var email = document.getElementById('li-email').value.trim();
   var pass  = document.getElementById('li-pass').value;
   var errEl = document.getElementById('li-err');
+  var btn   = document.querySelector('#login-ov .btn-p');
   errEl.textContent = '';
   if (!email || !pass) { errEl.textContent = 'メールアドレスとパスワードを入力してください'; return; }
+  if (!FB_ON) {
+    errEl.textContent = 'Firebaseが設定されていません。管理者に連絡してください。';
+    return;
+  }
+  /* ボタンを処理中に変更 */
+  if (btn) { btn.disabled = true; btn.textContent = 'ログイン中…'; }
   firebase.auth().signInWithEmailAndPassword(email, pass)
     .catch(function(err) {
       var msg = 'ログインに失敗しました';
       if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' ||
           err.code === 'auth/invalid-credential') msg = 'メールアドレスまたはパスワードが違います';
       else if (err.code === 'auth/too-many-requests') msg = 'ログイン試行が多すぎます。しばらく待ってください';
+      else if (err.code === 'auth/invalid-email') msg = 'メールアドレスの形式が正しくありません';
+      else if (err.code === 'auth/network-request-failed') msg = 'ネットワークエラーです。接続を確認してください';
       errEl.textContent = msg;
+    })
+    .finally(function() {
+      if (btn) { btn.disabled = false; btn.textContent = 'ログイン'; }
     });
 }
 document.addEventListener('keydown', function(e) {
@@ -1843,7 +1855,233 @@ function renderDev() {
   S += '<div class="d-h1">デフォルトデータ</div>';
   S += '<div class="d-pre">スタッフ（20名）：松野 敏宏 / 西岡 靖隆 / 小泉 健太郎 / 比毛 稔\n　鈴木 幹生 / 菊池 淳 / 岡田 奈美 / 三島 裕介 / 川田 伸哉\n　塩野 公子 / 鈴木 舞 / 松本 美紀 / 秋谷 明日菜 / 青山 広樹\n　小西 彩 / 廣田 海斗 / 伊藤 英紀 / 西室 郁哉 / 水盛 陽子 / 谷 久明\nPHS：6030 / 6170 / 6160 / 6157\n共通業務：タブレット確認 / AED点検 / 呼吸器点検 / 手術記録入力\n　　　　　OPEミーティング / 週間オペ予定確認 / 翌日業務記載\nオペ術式：全麻（一般）/ 全麻（心臓）/ 局麻 / 脊麻 / 硬膜外\nカテ種別：CAG / PCI / EVT / アブレーション / ペースメーカー / ICD / TAVI / その他</div>';
 
+  // ダウンロードボタン
+  S += '<div class="d-h1">引き継ぎファイルのダウンロード</div>';
+  S += '<div class="d-p" style="margin-bottom:10px">新しいチャットに引き継ぐときは、このMDファイルと index.html を一緒に添付してください。</div>';
+  S += '<button onclick="downloadDevMd()" style="display:flex;align-items:center;gap:8px;background:var(--ac);color:#fff;border:none;border-radius:var(--rs);padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer">⬇️ 引き継ぎ資料.md をダウンロード</button>';
+
   el.innerHTML = S;
+}
+
+function downloadDevMd() {
+  var lines = [
+    '# 分院CE連絡表アプリ — 引き継ぎ資料',
+    '',
+    '## 新しいチャットでの使い方',
+    '```',
+    'このファイルと index.html を添付して以下のように依頼してください：',
+    '「引き継ぎ資料の通りのアプリです。index.htmlを添付します。〇〇を修正/追加してください」',
+    '```',
+    '',
+    '---',
+    '',
+    '## システム概要',
+    '臨床工学技士（CE）部門向けの日次連絡表Webアプリ。単一HTMLファイル完結。',
+    '',
+    '| 項目 | 内容 |',
+    '|---|---|',
+    '| ホスティング | GitHub Pages（無料） |',
+    '| DB | Firebase Realtime Database（/data/パス）|',
+    '| ストレージ | Firebase Storage（画像・動画）|',
+    '| 認証 | Firebase Authentication（メール+パスワード）|',
+    '| 管理者判定 | Firebase /admins/{uid}: true |',
+    '| ローカル保存 | localStorage key: ce2（Firebase未接続時）|',
+    '| プレビューモード | URL末尾に ?preview=1 → 管理者モードでローカル動作 |',
+    '',
+    '---',
+    '',
+    '## 重要バグ修正履歴（必読）',
+    '',
+    '### saveD()のパス修正',
+    '- 旧: `fbDB.ref(\'/\').set(D)` → データが全上書きされ他スタッフの変更が消えるバグ',
+    '- 修正: `fbDB.ref(\'/data\').set(D)` → /data/配下のみ書き込む（正しい動作）',
+    '',
+    '### onAuthStateChanged重複リスナー修正',
+    '- トークン更新（約1時間ごと）のたびに/dataリスナーが積み重なりリセットが起きていた',
+    '- `dataListenerOn` フラグで最初の1回だけリスナーを設定するよう修正',
+    '- isAdmin確定後にのみUIを更新するよう修正',
+    '',
+    '---',
+    '',
+    '## データ構造（Firebase /data/）',
+    '```',
+    'D = {',
+    '  pages: { \'YYYY-MM-DD\': {',
+    '    duties:     {ope, ope_sub, cath, ward, device, cath_sub},',
+    '    phsNums:    {ope, ope_sub, ...},',
+    '    dutyNotes:  {ope, ...},',
+    '    dutyRoles:  {cath_sub: \'フリー\'},',
+    '    dutyChecks: {ward:{HDプライミング:true}},',
+    '    checks:     {0:true, 1:false, ...},',
+    '    events:     [\'手動追加イベント名\'],',
+    '    memos:      [{uid, name, isAdmin, text,',
+    '                  media:[{type,name,url,storagePath,data}], ts}],',
+    '    ops: {',
+    '      ope_items:  [{sel, txt, time, timeTxt}],',
+    '      cath_items: [{sel, txt, order}],',
+    '      ope_note, cath_note, mw_n, mw_note,',
+    '      psg_on, psg_off, psg_rest, psg_fusen',
+    '    },',
+    '    ocData: {staff, note}',
+    '  }},',
+    '  stf, phs, dly, wd, lk, ope, cath,',
+    '  shift: {\'YYYY-MM\': {\'氏名\': {1:{shift,oc}}}},',
+    '  evts:  {\'YYYY-MM\': {1:[\'イベント名\']}},',
+    '  manual: {\'業務名\': {text, media:[]}}',
+    '}',
+    '```',
+    '',
+    '## イベントデータの2系統',
+    '- `D.pages[ds].events` — 手動追加イベント（addEvtPrompt）',
+    '- `D.evts[ym][day]` — Excelインポートイベント（parseShiftSheet）',
+    '- 両方が連絡表ページに表示される',
+    '',
+    '---',
+    '',
+    '## DUTIES定義（表示順・変更禁止）',
+    '```js',
+    'var DUTIES = [',
+    '  {id:\'ope\',     icon:\'🔪\', label:\'OPE担当\',  cls:\'dc-o\'},',
+    '  {id:\'ope_sub\', icon:\'🩺\', label:\'OPEサブ\',  cls:\'dc-os\'},',
+    '  {id:\'cath\',    icon:\'🫀\', label:\'カテ担当\', cls:\'dc-c\'},',
+    '  {id:\'ward\',    icon:\'🏥\', label:\'病棟外回り\', cls:\'dc-w\',',
+    '   checks:[\'HDプライミング\',\'PSG取り外し\']},',
+    '  {id:\'device\',  icon:\'⚙\', label:\'機器管理\',  cls:\'dc-dv\',',
+    '   checks:[\'HDプライミング\',\'PSG取り外し\']},',
+    '  {id:\'cath_sub\',icon:\'💉\', label:\'フリー\',    cls:\'dc-cs\',',
+    '   freeRole:true, checks:[\'HDプライミング\',\'PSG取り外し\']}',
+    '];',
+    '// poolAssignの順序もこれに合わせること：',
+    '// [\'ope\',\'ope_sub\',\'cath\',\'ward\',\'device\',\'cath_sub\']',
+    '```',
+    '',
+    '---',
+    '',
+    '## ロック設定（LOCK_DEFS）',
+    '| id | 説明 | 注意 |',
+    '|---|---|---|',
+    '| duty | 担当割り当て（OC担当も連動） | |',
+    '| phs | PHS番号 | |',
+    '| ops | 業務内容 | |',
+    '| dm | 共通業務マスタ | |',
+    '| wm | 曜日別業務マスタ | |',
+    '| sm | スタッフマスタ | |',
+    '| cl | チェックリスト | |',
+    '| memo | 申し送り | |',
+    '| pg | 連絡表の生成・削除 | |',
+    '| show_phs | PHS番号欄の表示 | **逆ロジック**：true=非表示 |',
+    '',
+    '---',
+    '',
+    '## Excelインポート仕様（新旧両形式対応）',
+    '',
+    '### 新形式（2026年度分院勤務表_.xlsx）',
+    '- 行2(idx1)col2: datetime → 年月取得',
+    '- 行3(idx2): col3,5,7...に整数1〜31（2列刻み）',
+    '- 行4(idx3): 曜日行',
+    '- 行5(idx4): イベント行（固定）',
+    '- 行6(idx5)〜: 職員番号行→氏名行の2行ペア',
+    '',
+    '### 旧形式',
+    '- Excelシリアル値が20件以上並ぶ行を自動検索',
+    '',
+    '### CE/OC判定',
+    '- CE: 氏名行のシフト列 === \'CE\'（完全一致）',
+    '- OC: 職員番号行のシフト列 === \'OC\'（完全一致、OC×除外）',
+    '',
+    '---',
+    '',
+    '## Firebase設定',
+    '```js',
+    'var FB_CFG = {',
+    '  apiKey:            "YOUR_API_KEY",',
+    '  authDomain:        "YOUR.firebaseapp.com",',
+    '  databaseURL:       "https://YOUR-rtdb.firebaseio.com",',
+    '  projectId:         "YOUR_ID",',
+    '  storageBucket:     "YOUR.appspot.com",',
+    '  messagingSenderId: "YOUR_ID",',
+    '  appId:             "YOUR_APP_ID"',
+    '};',
+    '// FB_ON = !apiKey.includes("YOUR_") が true → Firebase有効',
+    '// 書き込み: fbDB.ref(\'/data\').set(D)  ← /data/配下のみ',
+    '// ログ:     fbDB.ref(\'/logs\').push(...)  ← /logs/配下',
+    '// 管理者:   fbDB.ref(\'/admins/{uid}\'): true',
+    '```',
+    '',
+    '## セキュリティルール（DB）',
+    '```',
+    '{ "rules": { ".read": "auth != null", ".write": "auth != null" } }',
+    '```',
+    '',
+    '## セキュリティルール（Storage）',
+    "```",
+    "rules_version = '2';",
+    'service firebase.storage {',
+    '  match /b/{bucket}/o {',
+    '    match /{allPaths=**} {',
+    '      allow read, write: if request.auth != null;',
+    '    }',
+    '  }',
+    '}',
+    '```',
+    '',
+    '---',
+    '',
+    '## 主要関数一覧',
+    '| 関数 | 役割 |',
+    '|---|---|',
+    '| init() | 初期化。isPreviewフラグでfbInitをスキップ |',
+    '| fbInit() | Firebase Auth監視・dataListenerOnフラグで重複防止 |',
+    '| saveD() | fbDB.ref(\'/data\').set(D)で保存（/data/配下のみ） |',
+    '| renderPage(ds) | 連絡表全体描画 |',
+    '| buildDG(ds,dat,locked) | 担当グリッド＋D&D |',
+    '| buildOPS(ds,dat,locked) | オペ/カテ/6MW/PSGカード |',
+    '| buildCL(ds,dat,wtl,all,locked) | チェックリスト |',
+    '| poolAssign(ds,name) | タップ割り当て（DUTIES順） |',
+    '| parseShiftSheet(wb,fileName) | Excel→CE/OC/イベント抽出 |',
+    '| togLk(id,v) | ロック設定（show_phsは逆ロジック） |',
+    '| compressImage(file,cb) | Canvas圧縮（1280px/JPEG80%） |',
+    '| uploadToStorage(path,dataUrl,cb) | Storage upload |',
+    '| checkAndDeleteOldData(force) | 自動削除 |',
+    '| openPage(ds) | 日付選択（スマホ時サイドバー自動クローズ） |',
+    '| swTab(t) | タブ切り替え（資料系はdocsサブメニュー経由） |',
+    '| doLogin() | ログイン（FB_ONチェック・ボタン状態制御付き） |',
+    '',
+    '---',
+    '',
+    '## 既知の仕様・注意事項',
+    '| 事項 | 詳細 |',
+    '|---|---|',
+    '| show_phs逆ロジック | D.lk.show_phs===true で非表示 |',
+    '| OC担当ロック連動 | dutyロック時はOCのselect/inputもdisabled |',
+    '| saveD()パス | /data/ 配下のみ。/ ルートには書かない |',
+    '| dataListenerOn | /dataリスナーは最初の1回だけ設定 |',
+    '| スマホ日付タップ | openPage()でサイドバー自動クローズ |',
+    '| Node.js構文チェック | 絵文字・CSS var()で誤検知あり。ブラウザでは正常 |',
+    '',
+    '---',
+    '',
+    '## バージョンアップ手順',
+    '```',
+    '1. 修正済み index.html を受け取る',
+    '2. GitHub リポジトリ → index.html を選択',
+    '3. 鉛筆アイコン（Edit）→ Upload files で上書き',
+    '4. Commit changes → 数分でGitHub Pagesに反映',
+    '',
+    '※ Firebaseのデータは消えない',
+    '※ データ構造を大きく変える場合は事前確認',
+    '```',
+  ];
+
+  var md = lines.join('\n');
+  var blob = new Blob([md], {type: 'text/markdown;charset=utf-8'});
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  a.href     = url;
+  a.download = '分院CE連絡表_引き継ぎ資料.md';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
 }
 
 function loadLogs() {

@@ -42,9 +42,12 @@ body{font-family:var(--fn);background:var(--bg);color:var(--txt);min-height:100v
 .ab{display:flex;margin-top:var(--th);height:calc(100vh - var(--th));overflow:hidden}
 .sb{width:var(--sw);min-width:var(--sw);flex-shrink:0;background:var(--sur);border-right:1px solid var(--bdr);display:flex;flex-direction:column;overflow:hidden;transition:width .25s,min-width .25s,opacity .2s}
 .sb.hm{width:0!important;min-width:0!important;opacity:0;pointer-events:none}
-.stabs{display:flex;border-bottom:1px solid var(--bdr);flex-shrink:0}
-.stab{flex:1;padding:8px 0;font-size:10px;font-weight:700;text-align:center;cursor:pointer;color:var(--txt2);border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
-.stab.on{color:var(--ac);border-bottom-color:var(--ac)}
+.stabs{display:flex;border-bottom:1px solid var(--bdr);flex-shrink:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.stabs::-webkit-scrollbar{height:3px}
+.stabs::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:2px}
+.stab{flex:0 0 auto;padding:9px 12px;font-size:11px;font-weight:700;text-align:center;cursor:pointer;color:var(--txt2);border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.stab.on{color:var(--ac);border-bottom-color:var(--ac);background:var(--ac-bg)}
+.stab:hover{background:var(--sur2)}
 .cw{padding:12px;flex-shrink:0}
 .mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .mnav .ml{font-size:14px;font-weight:700}
@@ -471,10 +474,14 @@ hr{border:none;border-top:1px solid var(--bdr);margin:20px 0}
       <div class="stab"     id="tab-master" onclick="swTab('master')" style="display:none">📋 業務</div>
       <div class="stab"     id="tab-lock"   onclick="swTab('lock')"   style="display:none">🔒 ロック</div>
       <div class="stab"     id="tab-logs"   onclick="swTab('logs')"   style="display:none">📋 ログ</div>
-      <div class="stab"     id="tab-spec"   onclick="swTab('spec')"   style="display:none">📖 仕様書</div>
-      <div class="stab"     id="tab-manual" onclick="swTab('manual')" style="display:none">📘 マニュアル</div>
-      <div class="stab"     id="tab-adminm" onclick="swTab('adminm')" style="display:none">🔑 管理者設定</div>
-      <div class="stab"     id="tab-dev"    onclick="swTab('dev')"    style="display:none">🔧 引き継ぎ</div>
+      <div class="stab"     id="tab-docs"   onclick="toggleDocsMenu()" style="display:none">📚 資料 ▾</div>
+    </div>
+    <!-- 資料サブメニュー（折りたたみ） -->
+    <div id="docs-submenu" style="display:none;flex-shrink:0;background:var(--sur2);border-bottom:1px solid var(--bdr);padding:6px 8px;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-g btn-sm" onclick="swTab('spec')">📖 仕様書</button>
+      <button class="btn btn-g btn-sm" onclick="swTab('manual')">📘 マニュアル</button>
+      <button class="btn btn-g btn-sm" onclick="swTab('adminm')">🔑 管理者設定</button>
+      <button class="btn btn-g btn-sm" onclick="swTab('dev')">🔧 引き継ぎ</button>
     </div>
 
     <!-- 予定タブ -->
@@ -798,7 +805,7 @@ function init() {
     uc.className = 'uc-name admin';
     uc.style.display = '';
     document.getElementById('btn-logout').style.display = '';
-    ['staff','master','lock','logs','spec','manual','adminm','dev'].forEach(function(id){
+    ['staff','master','lock','logs','docs'].forEach(function(id){
       var el = document.getElementById('tab-'+id); if(el) el.style.display='';
     });
     setSyncLbl('ローカル保存');
@@ -847,6 +854,7 @@ function loadD() {
 /* ===== FIREBASE =====
    ★ 下記7行をご自身のFirebase設定値に書き換えてください ★ */
 var FB_CFG = {
+  const firebaseConfig = {
   apiKey: "AIzaSyA3-4YOQxnnlEXtMZXfoAtHUs_ZN3DtG6k",
   authDomain: "torabunce-ce814.firebaseapp.com",
   databaseURL: "https://torabunce-ce814-default-rtdb.asia-southeast1.firebasedatabase.app",
@@ -855,7 +863,6 @@ var FB_CFG = {
   messagingSenderId: "187211496263",
   appId: "1:187211496263:web:7d902d76cbb710ed0a6a62",
   measurementId: "G-XHFGNSWNK7"
-};
 var FB_ON = !FB_CFG.apiKey.includes("YOUR_");
 var fbDB  = null;
 var fbST  = null; /* Firebase Storage */
@@ -869,6 +876,8 @@ function fbInit() {
     setSyncLbl('接続中…');
 
     /* ===== Auth状態監視 ===== */
+    var dataListenerOn = false; /* /dataリスナーは一度だけ設定 */
+
     firebase.auth().onAuthStateChanged(function(user) {
       if (!user) {
         /* 未ログイン → ログイン画面を表示 */
@@ -876,60 +885,67 @@ function fbInit() {
         document.getElementById('login-ov').classList.remove('hd');
         document.getElementById('uc-label').style.display = 'none';
         document.getElementById('btn-logout').style.display = 'none';
-        var logsTab = document.getElementById('tab-logs');
-        if(logsTab) logsTab.style.display = 'none';
+        ['logs','staff','master','lock','docs'].forEach(function(id){
+          var el = document.getElementById('tab-'+id);
+          if(el) el.style.display = 'none';
+        });
         return;
       }
-      /* ログイン済み → 管理者チェック */
+
+      /* ログイン済み → 管理者チェック（非同期が完了してからUIを更新） */
       document.getElementById('login-ov').classList.add('hd');
       document.getElementById('li-err').textContent = '';
+
       fbDB.ref('/admins/' + user.uid).once('value', function(snap) {
+        /* ===== isAdminが確定してからUI全体を更新 ===== */
         isAdmin = !!snap.val();
         currentUser = { uid: user.uid, email: user.email,
           displayName: user.displayName || user.email.split('@')[0], isAdmin: isAdmin };
+
         /* ヘッダー更新 */
         var uc = document.getElementById('uc-label');
         uc.textContent = (isAdmin ? '👑 ' : '👤 ') + currentUser.displayName;
         uc.className = 'uc-name' + (isAdmin ? ' admin' : '');
         uc.style.display = '';
         document.getElementById('btn-logout').style.display = '';
+
         /* 管理者専用タブの表示切り替え */
-        ['staff','master','lock'].forEach(function(id){
+        ['staff','master','lock','logs','docs'].forEach(function(id){
           var el = document.getElementById('tab-'+id);
           if(el) el.style.display = isAdmin ? '' : 'none';
         });
-        var logsTab = document.getElementById('tab-logs');
-        if(logsTab) logsTab.style.display = isAdmin ? '' : 'none';
-        var specTab = document.getElementById('tab-spec');
-        if(specTab) specTab.style.display = isAdmin ? '' : 'none';
-        ['manual','adminm','dev'].forEach(function(id){
-          var el=document.getElementById('tab-'+id);
-          if(el) el.style.display = isAdmin ? '' : 'none';
-        });
-        /* データ読み込み開始 */
-        fbDB.ref('/data').on('value', function(snap2) {
-          var d = snap2.val() || {};
-          D.pages = d.pages || {};
-          D.stf   = d.stf   || DEF_STF.slice();
-          D.phs   = d.phs   || DEF_PHS.slice();
-          D.dly   = d.dly   || DEF_DLY.slice();
-          D.wd    = d.wd    || JSON.parse(JSON.stringify(DEF_WD));
-          D.lk    = d.lk    || {};
-          D.ope   = d.ope   || DEF_OPE.slice();
-          D.cath  = d.cath  || DEF_CATH.slice();
-          D.shift = d.shift || {};
-          D.evts  = d.evts  || {};
-          D.manual= d.manual|| {};
-          setSyncLbl('同期済');
-          /* 自動削除タイミングチェック */
-          checkAutoDelTiming();
+
+        /* /dataリスナーは最初の一回だけ設定（トークン更新時は再設定しない） */
+        if (!dataListenerOn) {
+          dataListenerOn = true;
+          fbDB.ref('/data').on('value', function(snap2) {
+            var d = snap2.val() || {};
+            D.pages = d.pages || {};
+            D.stf   = d.stf   || DEF_STF.slice();
+            D.phs   = d.phs   || DEF_PHS.slice();
+            D.dly   = d.dly   || DEF_DLY.slice();
+            D.wd    = d.wd    || JSON.parse(JSON.stringify(DEF_WD));
+            D.lk    = d.lk    || {};
+            D.ope   = d.ope   || DEF_OPE.slice();
+            D.cath  = d.cath  || DEF_CATH.slice();
+            D.shift = d.shift || {};
+            D.evts  = d.evts  || {};
+            D.manual= d.manual|| {};
+            setSyncLbl('同期済');
+            checkAutoDelTiming();
+            renderCal();
+            renderStfList(); renderPhsList();
+            renderDlyList(); renderWdlyList();
+            renderOpeList(); renderCathList();
+            renderLockList();
+            if (curDs && D.pages[curDs]) renderPage(curDs);
+          }, function(err) { setSyncLbl('同期エラー'); });
+        } else {
+          /* トークン更新時：データは既に同期済みなのでUI表示だけ更新 */
           renderCal();
-          renderStfList(); renderPhsList();
-          renderDlyList(); renderWdlyList();
-          renderOpeList(); renderCathList();
           renderLockList();
           if (curDs && D.pages[curDs]) renderPage(curDs);
-        }, function(err) { setSyncLbl('同期エラー'); });
+        }
       });
     });
   } catch(e) { setSyncLbl('初期化エラー'); }
@@ -1395,126 +1411,209 @@ function renderManual() {
   var el = document.getElementById('manual-body');
   if (!el || el.innerHTML) return;
 
-  var SS = '<style>.m-h1{font-size:16px;font-weight:900;color:var(--ac);border-bottom:3px solid var(--ac);padding-bottom:5px;margin:18px 0 10px}.m-h2{font-size:13px;font-weight:800;margin:14px 0 5px;padding:3px 0 3px 9px;border-left:4px solid var(--ac);color:var(--txt)}.m-p{font-size:12px;color:var(--txt);line-height:1.9;margin:0 0 7px}.m-step{display:flex;align-items:flex-start;gap:8px;margin:6px 0;font-size:12px}.m-num{background:var(--ac);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px}.m-tip{background:var(--gr-bg);border:1px solid #a7d9d0;border-radius:6px;padding:7px 11px;margin:6px 0;font-size:12px}.m-warn{background:var(--or-bg);border:1px solid var(--or);border-radius:6px;padding:7px 11px;margin:6px 0;font-size:12px}.m-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px}.m-tbl th{background:var(--ac);color:#fff;padding:5px 8px;text-align:left}.m-tbl td{padding:5px 8px;border:1px solid var(--bdr)}.m-tbl tr:nth-child(even) td{background:var(--sur2)}.m-tag{display:inline-block;padding:1px 6px;border-radius:10px;font-size:10px;font-weight:700;background:var(--ac-bg);color:var(--ac);border:1px solid var(--ac)}</style>';
+  var SS = '<style>'
+    +'.mn-wrap{font-size:13px;line-height:1.9;color:var(--txt)}'
+    +'.mn-h1{font-size:17px;font-weight:900;color:var(--ac);border-bottom:3px solid var(--ac);padding-bottom:6px;margin:20px 0 12px}'
+    +'.mn-h2{font-size:14px;font-weight:800;margin:16px 0 6px;padding:4px 0 4px 10px;border-left:4px solid var(--ac);color:var(--txt)}'
+    +'.mn-h3{font-size:13px;font-weight:700;margin:10px 0 4px;color:var(--txt2)}'
+    +'.mn-p{margin:0 0 8px}'
+    +'.mn-step{display:flex;gap:10px;margin:8px 0;align-items:flex-start}'
+    +'.mn-num{background:var(--ac);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:1px}'
+    +'.mn-ok{background:var(--gr-bg,#f0fdf4);border:1px solid #22c55e;border-radius:6px;padding:8px 12px;margin:8px 0}'
+    +'.mn-warn{background:var(--or-bg);border:1px solid var(--or);border-radius:6px;padding:8px 12px;margin:8px 0}'
+    +'.mn-alert{background:var(--rd-bg);border:1px solid var(--rd);border-radius:6px;padding:8px 12px;margin:8px 0}'
+    +'.mn-tip{background:var(--ac-bg);border:1px solid var(--ac);border-radius:6px;padding:8px 12px;margin:8px 0}'
+    +'.mn-screen{background:#1e1e1e;color:#eee;border-radius:8px;padding:12px 16px;font-family:monospace;font-size:11px;line-height:1.7;margin:8px 0;white-space:pre}'
+    +'.mn-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}'
+    +'.mn-tbl th{background:var(--ac);color:#fff;padding:6px 10px;text-align:left}'
+    +'.mn-tbl td{padding:6px 10px;border:1px solid var(--bdr)}'
+    +'.mn-tbl tr:nth-child(even) td{background:var(--sur2)}'
+    +'</style>';
 
-  var S = SS;
+  function step(n,title,detail){
+    return '<div class="mn-step"><div class="mn-num">'+n+'</div><div><strong>'+title+'</strong>'+(detail?'<br>'+detail:'')+'</div></div>';
+  }
+  function h1(t){ return '<div class="mn-h1">'+t+'</div>'; }
+  function h2(t){ return '<div class="mn-h2">'+t+'</div>'; }
+  function h3(t){ return '<div class="mn-h3">◆ '+t+'</div>'; }
+  function ok(t){  return '<div class="mn-ok">✅  '+t+'</div>'; }
+  function warn(t){return '<div class="mn-warn">⚠️  '+t+'</div>'; }
+  function alrt(t){return '<div class="mn-alert">🚨  '+t+'</div>'; }
+  function tip(t){ return '<div class="mn-tip">💡  '+t+'</div>'; }
 
-  S += '<div class="m-p" style="background:var(--sur2);border-radius:6px;padding:8px 12px">このマニュアルはCE部門のスタッフ全員が連絡表アプリを使いこなすための手順書です。</div>';
+  var S = SS + '<div class="mn-wrap">';
+  S += '<div class="mn-p" style="background:var(--sur2);border-radius:6px;padding:10px 14px;margin-bottom:4px">このマニュアルはCE部門のスタッフ全員向けです。PCが苦手な方でも安心して使えるよう、手順を一つずつ説明しています。</div>';
 
-  // 1. はじめに
-  S += '<div class="m-h1">1. アプリを開く・ログインする</div>';
-  S += '<div class="m-h2">アクセス方法</div>';
-  S += '<div class="m-p">ブラウザのブックマークまたは共有されたURLを開いてください。ログイン画面が表示されます。</div>';
-  S += '<div class="m-step"><div class="m-num">1</div><div>メールアドレスとパスワードを入力してください。</div></div>';
-  S += '<div class="m-step"><div class="m-num">2</div><div>「ログイン」ボタンをクリック、またはEnterキーを押します。</div></div>';
-  S += '<div class="m-step"><div class="m-num">3</div><div>右上にアカウント名が表示されればログイン完了です。<br>　👑 金色バッジ = 管理者　　👤 青色バッジ = 一般ユーザー</div></div>';
-  S += '<div class="m-tip">💡 ログインに失敗する場合は、担当の管理者にパスワードのリセットを依頼してください。</div>';
-  S += '<div class="m-h2">ログアウト</div>';
-  S += '<div class="m-p">右上の「ログアウト」ボタンをクリックします。共有のPCを使う場合は必ずログアウトしてください。</div>';
+  // ===== 第1章 =====
+  S += h1('第1章　ログイン・ログアウト');
+  S += h2('ログイン手順');
+  S += step(1,'ブラウザでURLを開く','管理者から共有されたURLをブラウザに入力するか、ブックマークからアクセスします。');
+  S += step(2,'メールアドレスとパスワードを入力','管理者から教えてもらったものを使います。');
+  S += step(3,'「ログイン」ボタンをクリック','Enterキーでもログインできます。');
+  S += step(4,'右上に自分の名前が出ればOK','👑 金色バッジ＝管理者　　👤 青色バッジ＝一般スタッフ');
+  S += ok('ログイン完了！');
+  S += h2('ログインできないときは');
+  S += '<table class="mn-tbl"><tr><th>エラーメッセージ</th><th>対処法</th></tr>'
+    + '<tr><td>メールアドレスまたはパスワードが違います</td><td>入力を確認（大文字・小文字も区別されます）</td></tr>'
+    + '<tr><td>ログイン試行が多すぎます</td><td>5〜10分待ってから再試行</td></tr>'
+    + '<tr><td>何度試してもダメ</td><td>管理者にパスワードリセットを依頼してください</td></tr>'
+    + '</table>';
+  S += h2('ログアウト');
+  S += '<div class="mn-p">右上の「ログアウト」ボタン → 確認ダイアログで「OK」をクリック。</div>';
+  S += warn('共有PCを使った後は必ずログアウトしてください。');
+  S += h2('表示名の設定（初回ログイン後に必ずやること）');
+  S += '<div class="mn-p">申し送りに自分の名前が表示されるよう、最初に一度だけ設定します。</div>';
+  S += step(1,'右上のバッジ（👤 ○○○）をクリック','ダイアログが開きます。');
+  S += step(2,'自分の氏名を入力','例：松本 美紀');
+  S += step(3,'「保存」をクリック','次の申し送りから名前が表示されます。');
 
-  // 2. 画面の見方
-  S += '<div class="m-h1">2. 画面の見方</div>';
-  S += '<table class="m-tbl"><tr><th>エリア</th><th>役割</th></tr>';
-  S += '<tr><td>左サイドバー</td><td>タブ切り替え・カレンダー・設定</td></tr>';
-  S += '<tr><td>メインエリア（右）</td><td>選択した日の連絡表</td></tr>';
-  S += '<tr><td>右上のバッジ</td><td>ログイン中のアカウント名と権限</td></tr>';
-  S += '<tr><td>ヘッダー右端</td><td>同期状態（同期済 / ローカル保存 / 接続中…）</td></tr>';
-  S += '</table>';
-  S += '<div class="m-h2">カレンダーのドット</div>';
-  S += '<div class="m-p">🔴 赤ドット＝連絡表あり・未完了　　🔵 青ドット＝チェックリスト100%完了</div>';
+  // ===== 第2章 =====
+  S += h1('第2章　画面の見方');
+  S += '<div class="mn-p">アプリの画面は大きく3つのエリアに分かれています。</div>';
+  S += '<table class="mn-tbl"><tr><th>エリア</th><th>場所</th><th>役割</th></tr>'
+    + '<tr><td>ヘッダー</td><td>画面上部の帯</td><td>連絡表の作成ボタン・アカウント名・ログアウト</td></tr>'
+    + '<tr><td>サイドバー</td><td>左側</td><td>カレンダー・各種タブ。☰ボタンで開閉</td></tr>'
+    + '<tr><td>連絡表エリア</td><td>右側（メイン）</td><td>選択した日の連絡表</td></tr>'
+    + '</table>';
+  S += h2('カレンダーのドット（色の意味）');
+  S += '<table class="mn-tbl"><tr><th>マーク</th><th>意味</th></tr>'
+    + '<tr><td>🔴 赤いドット</td><td>連絡表あり・チェックリスト未完了</td></tr>'
+    + '<tr><td>🔵 青いドット</td><td>チェックリスト全て完了</td></tr>'
+    + '<tr><td>（マークなし）</td><td>連絡表がまだ作成されていない</td></tr>'
+    + '</table>';
+  S += h2('スマートフォンでの使い方');
+  S += '<div class="mn-p">スマートフォンでも同じように使えます。</div>'
+    + '<div class="mn-p">・左上の「☰」をタップするとサイドバーが開きます。もう一度タップすると閉じます。<br>'
+    + '・担当の割り当ては「タップ」で操作できます。</div>';
 
-  // 3. 連絡表を開く
-  S += '<div class="m-h1">3. 連絡表を開く・作成する</div>';
-  S += '<div class="m-step"><div class="m-num">1</div><div>左のカレンダーから対象の日付をクリックします。</div></div>';
-  S += '<div class="m-step"><div class="m-num">2</div><div>連絡表がない日は「＋ 1日追加」ボタン、または月初に「📅 1ヶ月生成」で一括作成できます。</div></div>';
-  S += '<div class="m-tip">💡 1ヶ月生成はヘッダーの「📅 1ヶ月生成」ボタン。月を選んで「生成する」をクリック。</div>';
+  // ===== 第3章 =====
+  S += h1('第3章　連絡表を開く・作成する');
+  S += h2('既存の連絡表を開く');
+  S += '<div class="mn-p">カレンダーの日付をクリック（タップ）するだけです。🔴や🔵のドットがついている日に連絡表があります。</div>';
+  S += h2('連絡表を新しく作る（管理者のみ）');
+  S += h3('1日だけ作る');
+  S += step(1,'ヘッダーの「＋」ボタンをクリック','PC：「＋ 1日追加」　スマホ：「＋」と表示されます。');
+  S += step(2,'日付を選んで「追加」をクリック','');
+  S += h3('1ヶ月分まとめて作る（月初の作業）');
+  S += step(1,'ヘッダーの「📅」ボタンをクリック','PC：「📅 1ヶ月生成」　スマホ：「📅」と表示されます。');
+  S += step(2,'対象の年月を選ぶ','');
+  S += step(3,'「生成する」をクリック','その月分の連絡表が一括作成されます。');
+  S += tip('毎月の初めに「1ヶ月生成」→「勤務表インポート（第8章）」の順で作業するとスムーズです。');
 
-  // 4. 当日勤務者一覧
-  S += '<div class="m-h1">4. 当日勤務者一覧と担当割り当て</div>';
-  S += '<div class="m-h2">当日勤務者一覧（プール）の使い方</div>';
-  S += '<div class="m-p">勤務表をインポートするとCE勤務・OCが自動で表示されます。</div>';
-  S += '<div class="m-step"><div class="m-num">1</div><div><strong>ドラッグ＆ドロップ</strong>：名前カードを担当枠（OPE担当・病棟外回りなど）にドラッグして離します。</div></div>';
-  S += '<div class="m-step"><div class="m-num">2</div><div><strong>タップ/クリック</strong>：名前カードをクリックすると空いている担当枠に自動入力されます。</div></div>';
-  S += '<div class="m-step"><div class="m-num">3</div><div>割り当て済みの人は一覧から消えます。全員割り当て完了でメッセージが表示されます。</div></div>';
-  S += '<div class="m-h2">担当枠の一覧</div>';
-  S += '<table class="m-tbl"><tr><th>枠</th><th>特記事項</th></tr>';
-  S += '<tr><td>🔪 OPE担当</td><td></td></tr>';
-  S += '<tr><td>🩺 OPEサブ</td><td></td></tr>';
-  S += '<tr><td>🫀 カテ担当</td><td></td></tr>';
-  S += '<tr><td>🏥 病棟外回り</td><td>HDプライミング・PSG取り外しのチェックボックスあり</td></tr>';
-  S += '<tr><td>⚙️ 機器管理</td><td>同上</td></tr>';
-  S += '<tr><td>💉 フリー</td><td>役割を「フリー / PSG解析 / 自由記述」から選択可。同上チェックボックスあり</td></tr>';
-  S += '</table>';
-  S += '<div class="m-p">各枠にPHS番号（プルダウン）・備考欄があります。プルダウンで選択、備考は直接入力してください。</div>';
+  // ===== 第4章 =====
+  S += h1('第4章　担当を割り当てる');
+  S += h2('担当スロット（6枠）の説明');
+  S += '<table class="mn-tbl"><tr><th>枠</th><th>アイコン</th><th>特記事項</th></tr>'
+    + '<tr><td>OPE担当</td><td>🔪</td><td></td></tr>'
+    + '<tr><td>OPEサブ</td><td>🩺</td><td></td></tr>'
+    + '<tr><td>カテ担当</td><td>🫀</td><td></td></tr>'
+    + '<tr><td>病棟外回り</td><td>🏥</td><td>HDプライミング・PSG取り外しのチェックボックスあり</td></tr>'
+    + '<tr><td>機器管理</td><td>⚙️</td><td>同上</td></tr>'
+    + '<tr><td>フリー</td><td>💉</td><td>役割（フリー／PSG解析／自由記述）を選択可。チェックボックスあり</td></tr>'
+    + '</table>';
+  S += h2('割り当て方法 ①　ドラッグ＆ドロップ（PC推奨）');
+  S += step(1,'「当日勤務者一覧」の名前カードを確認する','Excelインポート済みならCE勤務者の名前が並んでいます。');
+  S += step(2,'名前カードをドラッグする','マウスで押したまま動かします。');
+  S += step(3,'担当枠の上で離す','名前がセットされ、一覧から自動的に消えます。');
+  S += h2('割り当て方法 ②　タップ（スマホ推奨）');
+  S += step(1,'名前カードをタップする','空いている担当枠に自動的に入ります。');
+  S += step(2,'直接プルダウンから選ぶ','各担当枠のプルダウン（▼）から名前を選ぶこともできます。');
+  S += h2('各担当枠の入力項目');
+  S += '<div class="mn-p">・<strong>PHS番号</strong>：プルダウンから選択します。<br>・<strong>備考欄</strong>：自由にテキスト入力できます。</div>';
+  S += h2('OC（オンコール）担当');
+  S += '<div class="mn-p">Excelインポート時にOCフラグがある人が自動セットされます。変更はプルダウンから選択してください。</div>';
+  S += h2('チェックボックス（病棟外回り・機器管理・フリー）');
+  S += '<div class="mn-p">各枠の上部に「HDプライミング」「PSG取り外し」のチェックボックスがあります。作業が完了したらチェックを入れてください。</div>';
 
-  // 5. OC担当
-  S += '<div class="m-h1">5. OC（オンコール）担当</div>';
-  S += '<div class="m-p">勤務表インポート時にOCフラグがある人が自動でセットされます。変更する場合は担当者プルダウンから選択してください。備考欄に補足事項を記入できます。</div>';
+  // ===== 第5章 =====
+  S += h1('第5章　業務内容を入力する');
+  S += '<div class="mn-p">連絡表の中段「当日業務内容」にオペ・カテ・6MW・PSGの4つのカードがあります。</div>';
+  S += h2('🔪 オペ（手術）');
+  S += step(1,'術式を選ぶ','プルダウンから選択。一覧にない場合は「自由記述…」を選んでテキスト入力。');
+  S += step(2,'入室時間を選ぶ','8:00〜16:45（15分刻み）/ AMOC / PMOC / 自由記述から選択。');
+  S += step(3,'術式を追加する','「＋ 術式を追加」ボタンで行を増やせます。');
+  S += h2('🫀 カテ（カテーテル）');
+  S += step(1,'治療順番号を選ぶ','左端のプルダウンで1〜10から選択。');
+  S += step(2,'種別を選ぶ','CAG・PCI・EVTなどから選択。「自由記述…」でテキスト入力も可。');
+  S += step(3,'件数が多い場合','「＋ 種別を追加」ボタンで行を増やします。');
+  S += h2('🚶 6MW（6分間歩行テスト）');
+  S += '<div class="mn-p">件数を数字で入力し、備考があれば記入します。</div>';
+  S += h2('🌙 PSG（睡眠検査）');
+  S += '<table class="mn-tbl"><tr><th>入力欄</th><th>内容</th></tr>'
+    + '<tr><td>装着</td><td>装着した号室などを入力（例：西301）</td></tr>'
+    + '<tr><td>付箋入力済</td><td>付箋を貼ったらチェックを入れる</td></tr>'
+    + '<tr><td>外し</td><td>外した号室などを入力</td></tr>'
+    + '<tr><td>解析残</td><td>解析が残っている件数</td></tr>'
+    + '</table>';
+  S += alrt('【PSG付箋アラート】装着欄に入力があり10時を過ぎても「付箋入力済」チェックが入っていないと、アラートと赤い枠が表示されます。付箋を貼ったら必ずチェックを！');
 
-  // 6. 当日業務内容
-  S += '<div class="m-h1">6. 当日業務内容の入力</div>';
-  S += '<div class="m-h2">🔪 オペ</div>';
-  S += '<div class="m-step"><div class="m-num">1</div><div>術式プルダウンから選択（またはプルダウンで「自由記述…」を選んでテキスト入力）</div></div>';
-  S += '<div class="m-step"><div class="m-num">2</div><div>入室時間を右側のプルダウンから選択（8:00〜16:45 15分刻み / AMOC / PMOC / 自由記述）</div></div>';
-  S += '<div class="m-step"><div class="m-num">3</div><div>「＋ 術式を追加」で行を増やせます（件数が多い日も対応）</div></div>';
-  S += '<div class="m-p">備考欄にその他事項を記入できます。</div>';
-  S += '<div class="m-h2">🫀 カテ</div>';
-  S += '<div class="m-step"><div class="m-num">1</div><div>左端の番号プルダウンで治療順を選択（1〜10）</div></div>';
-  S += '<div class="m-step"><div class="m-num">2</div><div>種別をプルダウンから選択（またはプルダウンで「自由記述…」を選んでテキスト入力）</div></div>';
-  S += '<div class="m-step"><div class="m-num">3</div><div>「＋ 種別を追加」で行を増やせます</div></div>';
-  S += '<div class="m-h2">🌙 PSG（睡眠検査）</div>';
-  S += '<div class="m-p">装着欄に号室などを入力し、付箋を貼り付けたら「付箋入力済」チェックボックスをオンにします。</div>';
-  S += '<div class="m-warn">⚠️ 装着欄に入力があり10時を過ぎても「付箋入力済」がチェックされていない場合、アラートが表示され入力欄が赤くなります。忘れずにチェックしてください。</div>';
+  // ===== 第6章 =====
+  S += h1('第6章　業務チェックリスト');
+  S += '<div class="mn-p">連絡表の下部「業務チェックリスト」に、その日やるべき業務が一覧で表示されます。完了したらチェックを入れてください。</div>';
+  S += h2('チェックの入れ方');
+  S += '<div class="mn-p">チェックボックスをクリックするか、<strong>行全体のどこかをクリック（タップ）</strong>するとチェックが入ります。もう一度クリックで解除。</div>';
+  S += ok('全項目チェック完了 → カレンダーに🔵青ドットが表示されます。');
+  S += h2('業務マニュアルを見る（「···」ボタン）');
+  S += step(1,'業務行の右端「···」をクリック','マニュアルが登録済みなら青く光っています。');
+  S += step(2,'右からパネルが開く','業務手順・画像・動画が表示されます。');
+  S += step(3,'閉じる','右上「✕」またはパネル外をクリック（Escキーでも閉じます）。');
+  S += tip('管理者は「✏️ 編集」ボタンでマニュアルを書き込めます。画像・動画の添付も可能です。');
 
-  // 7. チェックリスト
-  S += '<div class="m-h1">7. 業務チェックリスト</div>';
-  S += '<div class="m-p">その日の業務が完了したらチェックします。行全体をクリックするか、チェックボックスをクリックしてください。</div>';
-  S += '<div class="m-p">全項目チェックが完了するとカレンダーに🔵青ドットが表示されます。</div>';
-  S += '<div class="m-h2">業務マニュアルの参照</div>';
-  S += '<div class="m-step"><div class="m-num">1</div><div>各業務行の右端にある「···」ボタンをクリックします。</div></div>';
-  S += '<div class="m-step"><div class="m-num">2</div><div>右からパネルがスライドして業務のマニュアルが表示されます。</div></div>';
-  S += '<div class="m-step"><div class="m-num">3</div><div>「✏️ 編集」ボタンでマニュアルを書き込めます。画像・動画も添付可能です。</div></div>';
-  S += '<div class="m-step"><div class="m-num">4</div><div>「保存」をクリックして完了。Escキーまたは背景クリックで閉じます。</div></div>';
-  S += '<div class="m-tip">💡 マニュアルが登録済みの業務は「···」ボタンが青く表示されます。</div>';
+  // ===== 第7章 =====
+  S += h1('第7章　申し送りを書く');
+  S += '<div class="mn-p">連絡表の一番下「業務連絡・申し送り」欄で申し送りを投稿・確認できます。投稿者名と日時が自動的に記録されます。</div>';
+  S += h2('投稿する');
+  S += step(1,'入力欄をクリックして文字を入力','「申し送りを入力…」と書かれている欄。');
+  S += step(2,'「送信」ボタンをクリック','Ctrl+Enter（Mac：⌘+Enter）でも送信できます。');
+  S += h2('画像・動画を添付する');
+  S += step(1,'「📎 画像/動画」ボタンをクリック','入力欄の下にあります。');
+  S += step(2,'ファイルを選択する','複数同時選択可。動画は50MBまで。画像は自動圧縮されます。');
+  S += step(3,'プレビュー確認後「送信」','サムネイルが表示されるので確認して送信します。');
+  S += h2('投稿を削除する');
+  S += '<div class="mn-p">投稿の右上「✕」ボタンをクリック。<br>自分の投稿は自分で削除できます。他の人の投稿は管理者のみ削除できます。</div>';
 
-  // 8. 申し送り
-  S += '<div class="m-h1">8. 業務連絡・申し送り</div>';
-  S += '<div class="m-h2">投稿する</div>';
-  S += '<div class="m-step"><div class="m-num">1</div><div>テキスト入力欄に申し送り内容を入力します。</div></div>';
-  S += '<div class="m-step"><div class="m-num">2</div><div>「📎 画像/動画」ボタンで画像や動画を添付できます。複数選択可。</div></div>';
-  S += '<div class="m-step"><div class="m-num">3</div><div>「送信」ボタンをクリック、またはCtrl+Enter（Mac：Command+Enter）で送信します。</div></div>';
-  S += '<div class="m-p">投稿には自分の名前と日時が自動的に記録されます。</div>';
-  S += '<div class="m-h2">削除する</div>';
-  S += '<div class="m-p">自分の投稿は右上の「✕」ボタンで削除できます。管理者は全員の投稿を削除できます。</div>';
-  S += '<div class="m-tip">💡 画像はアップロード時に自動で圧縮されます。動画は50MBまで対応しています。</div>';
+  // ===== 第8章 =====
+  S += h1('第8章　勤務表を読み込む（Excelインポート）');
+  S += '<div class="mn-p">毎月のExcel勤務表を読み込むと、CE勤務者・OC担当・イベントが自動で連絡表に反映されます。この操作は管理者が行います。</div>';
+  S += step(1,'「👥 スタッフ」タブをクリック','左サイドバー（管理者のみ表示）。');
+  S += step(2,'「勤務表を入力する」ボタンをクリック','スタッフ一覧の下にあります。');
+  S += step(3,'Excelファイルを選択','ドラッグ＆ドロップまたは「ファイルを選択」。.xlsx / .xlsm に対応。');
+  S += step(4,'読み込み結果を確認','CE勤務者・OC・イベントの件数と最初の7日分のプレビューが表示されます。');
+  S += step(5,'「この内容で保存する」をクリック','各日の連絡表にCE勤務者が表示されます。');
+  S += warn('対象月のシートを開いた状態でExcelを保存してからアップロードしてください。別の月のシートが開いたままだと正しく読み込まれません。');
 
-  // 9. 勤務表インポート
-  S += '<div class="m-h1">9. 勤務表のインポート（Excelファイル）</div>';
-  S += '<div class="m-step"><div class="m-num">1</div><div>左サイドバーの「👥 スタッフ」タブをクリックします（管理者のみ）。</div></div>';
-  S += '<div class="m-step"><div class="m-num">2</div><div>「勤務表を入力する」ボタンをクリックします。</div></div>';
-  S += '<div class="m-step"><div class="m-num">3</div><div>毎月使っているExcelファイル（.xlsxまたは.xlsm）をドラッグ＆ドロップまたは選択します。</div></div>';
-  S += '<div class="m-step"><div class="m-num">4</div><div>読み込み結果（CE・OC・イベント件数）を確認します。サマリーで最初の7日分が確認できます。</div></div>';
-  S += '<div class="m-step"><div class="m-num">5</div><div>「この内容で保存する」をクリックして完了です。</div></div>';
-  S += '<div class="m-tip">💡 保存後、各日の連絡表にCE勤務者・OC担当が自動で反映されます。OC担当は自動でOC担当欄にセットされます。</div>';
-  S += '<div class="m-warn">⚠️ Excelは最後に保存された状態のシートが読み込まれます。対象月のシートを開いた状態で保存してからアップロードしてください。</div>';
+  // ===== 第9章 =====
+  S += h1('第9章　担当表を見る・印刷する');
+  S += '<div class="mn-p">「📊 担当表」タブで月ごとの担当一覧（縦:日付・横:スタッフ）を確認できます。</div>';
+  S += step(1,'「📊 担当表」タブをクリック','「‹」「›」ボタンで月を切り替えられます。');
+  S += step(2,'印刷する場合は「🖨️ 印刷」ボタンをクリック','A4・横向き（ランドスケープ）を推奨します。');
 
-  // 10. 担当表
-  S += '<div class="m-h1">10. 担当表を見る・印刷する</div>';
-  S += '<div class="m-p">「📊 担当表」タブをクリックすると、月ごとの担当一覧が縦:日付・横:スタッフで表示されます。</div>';
-  S += '<div class="m-p">「🖨️ 印刷」ボタンで印刷ダイアログが開きます。A4横向きで印刷することを推奨します。</div>';
+  // ===== 第10章 =====
+  S += h1('第10章　表示名を設定する');
+  S += '<div class="mn-p">申し送りやログに正しい名前が表示されるよう、初回ログイン後に一度だけ設定してください。未設定だとメールアドレスの@より前が表示されます。</div>';
+  S += step(1,'右上のアカウントバッジをクリック','「👤 ○○○○」と表示されている部分。');
+  S += step(2,'氏名を入力する','例：松本 美紀（20文字以内）');
+  S += step(3,'「保存」をクリック','次の申し送り投稿から反映されます。');
+  S += ok('一度設定すれば変更不要です。');
 
-  // 11. よくあるQ&A
-  S += '<div class="m-h1">11. よくある質問</div>';
-  S += '<table class="m-tbl"><tr><th>質問</th><th>回答</th></tr>';
-  [['プールに名前が表示されない','勤務表のインポートが完了しているか確認してください。「スタッフ」タブ→「勤務表を入力する」から行います。'],
-   ['チェックリストが操作できない','管理者がロックを設定している可能性があります。管理者に確認してください。'],
-   ['申し送りが投稿できない','同上。またはログインしていない場合はログインが必要です。'],
-   ['同期済と表示されない','インターネット接続を確認してください。「ローカル保存」と表示されている場合はFirebaseへの接続ができていません。'],
-   ['PSGアラートが出る','装着欄に号室等を入力後、「付箋入力済」チェックをオンにしてください。'],
-   ['画像が添付できない','対応形式（jpg・png・gif・mp4等）であるか確認してください。動画は50MB以下が必要です。'],
+  // ===== 第11章 =====
+  S += h1('第11章　よくある質問');
+  S += '<table class="mn-tbl"><tr><th>質問</th><th>回答</th></tr>';
+  [['ログインできない','入力内容（大文字/小文字）を確認。何度も失敗するとロックされるので管理者に連絡。'],
+   ['「ローカル保存」と表示される','インターネット接続を確認。解決しない場合は管理者に連絡。'],
+   ['申し送りに名前が出ない','第10章の手順で表示名を設定してください。'],
+   ['担当の名前一覧が出ない','勤務表のインポートが未完了の可能性があります。管理者に確認。'],
+   ['チェックが押せない','管理者がロックをかけている可能性があります。管理者に確認。'],
+   ['申し送りが投稿できない','同上。ロックの可能性があります。'],
+   ['PSGアラートが出た','「装着」入力後、「付箋入力済」チェックを入れてください。'],
+   ['画像が添付できない','対応形式（jpg・png・mp4など）か確認。動画は50MB以下が必要です。'],
+   ['月が変わったら何をすればいい','管理者が「1ヶ月生成」→「勤務表インポート」を実施します。'],
+   ['スマホで使いにくい','☰でサイドバーを開閉。担当割り当てはタップで操作できます。'],
   ].forEach(function(r){S+='<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';});
   S += '</table>';
+  S += '<div class="mn-p" style="text-align:center;color:var(--txt3);margin-top:16px;padding-top:12px;border-top:1px solid var(--bdr)">不明な点は管理者にお気軽にご相談ください 🙂</div>';
 
+  S += '</div>'; // mn-wrap
   el.innerHTML = S;
 }
 
@@ -1778,7 +1877,7 @@ function escH(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').r
 function saveD() {
   if (FB_ON && fbDB) {
     setSyncLbl('保存中…');
-    fbDB.ref('/').set(D)
+    fbDB.ref('/data').set(D)
       .then(function(){ setSyncLbl('同期済'); })
       .catch(function(){ setSyncLbl('同期エラー'); });
   } else {
@@ -2409,7 +2508,15 @@ function showEmpty() {
 }
 
 /* ===== PAGE ===== */
-function openPage(ds) { curDs=ds; renderCal(); renderPage(ds); }
+function openPage(ds) {
+  curDs=ds; renderCal(); renderPage(ds);
+  /* スマホでは日付選択後にサイドバーを閉じて連絡表を見せる */
+  if(window.innerWidth<768 && sbOpen){
+    sbOpen=false;
+    var sb=document.getElementById('sb');
+    if(sb) sb.classList.add('hm');
+  }
+}
 
 function renderPage(ds) {
   if (!D.pages[ds]) return;
@@ -2482,13 +2589,13 @@ function renderPage(ds) {
   if(dlk)h+='<div class="ln">🔒 担当割り当ては管理者によってロックされています</div>';
   h+='<div class="dg" id="dg"></div>';
 
-  /* OC担当 */
-  h+='<div class="oc-card"><div class="oc-ttl">📞 オンコール（OC）担当</div>';
-  h+='<div class="oc-row"><span class="oc-lbl">担当者</span><select class="oc-sel'+(dat.ocData.staff?' set':'')+'" id="oc-staff">';
+  /* OC担当（担当ロックに連動） */
+  h+='<div class="oc-card"><div class="oc-ttl">📞 オンコール（OC）担当'+(dlk?'<span class="slb lk">🔒</span>':'')+'</div>';
+  h+='<div class="oc-row"><span class="oc-lbl">担当者</span><select class="oc-sel'+(dat.ocData.staff?' set':'')+'" id="oc-staff"'+(dlk?' disabled':'')+'>';
   h+='<option value="">— 担当者を選択 —</option>';
   for(var i=0;i<D.stf.length;i++) h+='<option value="'+D.stf[i]+'"'+(dat.ocData.staff===D.stf[i]?' selected':'')+'>'+D.stf[i]+'</option>';
   h+='</select></div>';
-  h+='<div class="oc-row"><span class="oc-lbl">備考</span><input type="text" class="oc-txt" id="oc-note" value="'+(dat.ocData.note||'')+'" placeholder="備考など…"></div>';
+  h+='<div class="oc-row"><span class="oc-lbl">備考</span><input type="text" class="oc-txt" id="oc-note" value="'+(dat.ocData.note||'')+'" placeholder="備考など…"'+(dlk?' disabled':'')+'></div>';
   h+='</div><hr>';
 
   /* 業務内容 */
@@ -2591,7 +2698,8 @@ function refreshPool(ds) {
 }
 function poolAssign(ds,name) {
   var dat=D.pages[ds]; if(!dat)return;
-  var order=['ope','ope_sub','cath','cath_sub','ward','device'];
+  /* DUTIES表示順と一致させる（ope→ope_sub→cath→ward→device→cath_sub(フリー)） */
+  var order=['ope','ope_sub','cath','ward','device','cath_sub'];
   var target=null;
   for(var i=0;i<order.length;i++){if(!(dat.duties&&dat.duties[order[i]])){target=order[i];break;}}
   if(!target){
@@ -3464,6 +3572,7 @@ function printAt(){document.getElementById('ph').textContent='分院CE連絡表�
 /* ===== TABS / SIDEBAR ===== */
 function swTab(t) {
   var tabs=['cal','assign','staff','master','lock','logs','spec','manual','adminm','dev'];
+  var docsTabs=['spec','manual','adminm','dev'];
   for(var i=0;i<tabs.length;i++){
     var id=tabs[i];
     var tb=document.getElementById('tab-'+id); if(tb) tb.classList.toggle('on',id===t);
@@ -3476,6 +3585,10 @@ function swTab(t) {
       if(pn) pn.style.display=id===t?'flex':'none';
     }
   }
+  /* 資料系タブ選択時は「📚 資料」タブをハイライト */
+  var docsTab=document.getElementById('tab-docs');
+  if(docsTab) docsTab.classList.toggle('on', docsTabs.indexOf(t)!==-1);
+
   if(t==='master'){renderWdlyList();renderDlyList();renderOpeList();renderCathList();}
   if(t==='logs'){loadLogs();}
   if(t==='lock') { renderLockList(); loadAutoDelSettings(); }
@@ -3483,6 +3596,12 @@ function swTab(t) {
   if(t==='manual') { renderManual(); }
   if(t==='adminm') { renderAdminManual(); }
   if(t==='dev') { renderDev(); }
+}
+function toggleDocsMenu(){
+  var menu=document.getElementById('docs-submenu');
+  if(!menu) return;
+  var isOpen = menu.style.display==='flex';
+  menu.style.display = isOpen ? 'none' : 'flex';
 }
 function togSB(){
   sbOpen=!sbOpen;

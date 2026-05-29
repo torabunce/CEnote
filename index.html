@@ -938,7 +938,15 @@ function fbInit() {
             renderDlyList(); renderWdlyList();
             renderOpeList(); renderCathList();
             renderLockList();
-            if (curDs && D.pages[curDs]) renderPage(curDs);
+            /* 入力フォーカス中はページを再描画しない（入力内容が消えるのを防ぐ） */
+            var focused = document.activeElement;
+            var mainEl  = document.getElementById('main');
+            var isEditingInPage = focused &&
+              (focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA' || focused.tagName === 'SELECT') &&
+              mainEl && mainEl.contains(focused);
+            if (curDs && D.pages[curDs] && !isEditingInPage) {
+              renderPage(curDs);
+            }
           }, function(err) { setSyncLbl('同期エラー'); });
         } else {
           /* トークン更新時：データは既に同期済みなのでUI表示だけ更新 */
@@ -2747,7 +2755,13 @@ function showEmpty() {
 
 /* ===== PAGE ===== */
 function openPage(ds) {
-  curDs=ds; renderCal(); renderPage(ds);
+  var prev = curDs;
+  curDs = ds;
+  renderCal();
+  /* 同じページなら再描画しない（入力内容保持のため） */
+  if (prev !== ds || !document.getElementById('main').querySelector('.pt2')) {
+    renderPage(ds);
+  }
   /* スマホでは日付選択後にサイドバーを閉じて連絡表を見せる */
   if(window.innerWidth<768 && sbOpen){
     sbOpen=false;
